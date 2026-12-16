@@ -24,7 +24,7 @@ void FastAccelWrapper::enqueue( motionBlock_t  motion){
     };
 
     while ( aqeRetry( handle->addQueueEntry( &cmd , run ) ) ) {
-        Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::waitMS( 100 ) ;
+        Mission< DefaultMissionPlatformBundle , DefaultMissionBehaviourBundle >::waitMS( 100 ) ;
     }
 }  
     

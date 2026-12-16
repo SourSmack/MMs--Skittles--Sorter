@@ -1,74 +1,90 @@
-#include "Camera.hpp"
-#include <cstdlib>
+/* Implementation of Camera - included by Camera.hpp. */
 
-etl::optional<Camera> Camera::create(int buffsize,
-                                     int queSize,
-                                     const pc_uart_config_t &uartCfg,
-                                     uart_port_t uartNum,
-                                     int txPin,
-                                     int rxPin,
-                                     const EventGroup<EventGroupHandle_t> &eg)
+/*-----------------------------------------------------------*/
+
+/**
+ * Execution -> Mission layout of the camera's UART: Camera's own bit `inputDetected` and the bits
+ * Courier and Mission need.
+ */
+struct CameraFromExecutionEvent : BitMaskOperations< CameraFromExecutionEvent > {
+    using BitMaskOperations::BitMaskOperations ;
+    static const CameraFromExecutionEvent inputDetected , freeEventBits , transferExhaustion , executionPaused , missionFinished , reservedEventBits ;
+};
+inline constexpr CameraFromExecutionEvent CameraFromExecutionEvent::inputDetected      { 1u << 0 } ;
+inline constexpr CameraFromExecutionEvent CameraFromExecutionEvent::freeEventBits      { 0x007FFFE6u } ;
+inline constexpr CameraFromExecutionEvent CameraFromExecutionEvent::transferExhaustion { 1u << 3 } ;
+inline constexpr CameraFromExecutionEvent CameraFromExecutionEvent::executionPaused    { 1u << 4 } ;
+inline constexpr CameraFromExecutionEvent CameraFromExecutionEvent::missionFinished    { 1u << 23 } ;
+inline constexpr CameraFromExecutionEvent CameraFromExecutionEvent::reservedEventBits  { 0xFF000000u } ; /* top 8 bits of a FreeRTOS event group */
+static_assert( ( uint64_t{ CameraFromExecutionEvent::inputDetected.bits } + CameraFromExecutionEvent::freeEventBits.bits + CameraFromExecutionEvent::transferExhaustion.bits + CameraFromExecutionEvent::executionPaused.bits + CameraFromExecutionEvent::missionFinished.bits + CameraFromExecutionEvent::reservedEventBits.bits ) == 0xFFFFFFFFu ,
+               "CameraFromExecutionEvent bits must cover all 32 bits and not overlap" ) ;
+
+/*-----------------------------------------------------------*/
+
+/* Camera */
+
+template< class Uart >
+template< class... UartArgs >
+    requires std::constructible_from< Uart , UartArgs... >
+Camera< Uart >::Camera( UartArgs&&... uartArgs )
+    : uart( std::forward< UartArgs >( uartArgs )... )
 {
-    pc_uart_config_t cfg = uartCfg;
-    if (cfg.baud_rate == 0)
-    {
-        cfg.parity = UART_PARITY_DISABLE;
-        cfg.data_bits = UART_DATA_8_BITS;
-        cfg.baud_rate = 115200;
-        cfg.flow_ctrl = UART_HW_FLOWCTRL_DISABLE;
-        cfg.source_clk = UART_SCLK_DEFAULT;
-        cfg.stop_bits = UART_STOP_BITS_1;
-    }
-
-    if (uart_param_config(uartNum, &cfg) != ESP_OK)
-        return etl::nullopt;
-
-    if (uart_set_pin(uartNum, txPin, rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK)
-        return etl::nullopt;
-
-    QueueHandle_t rawQueue = nullptr;
-    if (uart_driver_install(uartNum, buffsize, 0, queSize, &rawQueue, 0) != ESP_OK)
-        return etl::nullopt;
-
-    if (uart_enable_pattern_det_baud_intr(uartNum, '\n', 1, 9, 0, 0) != ESP_OK)
-        return etl::nullopt;
-
-    if (uart_pattern_queue_reset(uartNum, queSize) != ESP_OK)
-        return etl::nullopt;
-
-    return Camera{
-        buffsize,
-        queSize,
-        cfg,
-        uartNum,
-        txPin,
-        rxPin,
-        EventQueue<QueueHandle_t>{rawQueue},
-        eg
-    };
+    uart.setMessageStoredCallback( messageStored , this ) ;
 }
 
-uint32_t Camera::getSample() const
+template< class Uart >
+void Camera< Uart >::messageStored( void * arg )
 {
-    return static_cast<uint32_t>(std::strtoul(last_word.c_str(), nullptr, 10));
+    auto &instance = *static_cast< Camera* >( arg ) ;
+    instance.eventGroup().setBits( inputDetectedBit ) ;
 }
 
-bool Camera::stopListeningIT()
+template< class Uart >
+typename Camera< Uart >::message_t Camera< Uart >::getSample() const
 {
-    return uart_disable_pattern_det_intr(uartNum) == ESP_OK;
+    message_t message {} ;   /* stays empty when nothing was received yet */
+    uart.template receive< Uart::ReceiveMode::newest >( message ) ;
+    return message ;
 }
 
-bool Camera::listenIT()
+template< class Uart >
+typename Camera< Uart >::message_t::Ptr Camera< Uart >::next()
 {
-    return uart_enable_pattern_det_baud_intr(uartNum, '\n', 1, 9, 0, 0) == ESP_OK;
+    return uart.template receivePtr< Uart::ReceiveMode::next >() ;
 }
 
-bool Camera::turnOn()
+template< class Uart >
+typename Camera< Uart >::message_t::Ptr Camera< Uart >::newest()
 {
-    return uart_enable_pattern_det_baud_intr(uartNum, '\n', 1, 9, 0, 0) == ESP_OK;
+    return uart.template receivePtr< Uart::ReceiveMode::newest >() ;
 }
 
-bool Camera::turnOff()
+template< class Uart >
+bool Camera< Uart >::stopListeningIT()
 {
-    return uart_disable_pattern_det_intr(uartNum) == ESP_OK;
+    return uart.stopListening() ;
+}
+
+template< class Uart >
+bool Camera< Uart >::listenIT()
+{
+    return uart.listen() ;
+}
+
+template< class Uart >
+bool Camera< Uart >::turnOn()
+{
+    return uart.listen() ;
+}
+
+template< class Uart >
+bool Camera< Uart >::turnOff()
+{
+    return uart.stopListening() ;
+}
+
+template< class Uart >
+typename Camera< Uart >::eventGroup_t &Camera< Uart >::eventGroup()
+{
+    return uart.eventGroup() ;
 }

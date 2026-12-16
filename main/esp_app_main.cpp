@@ -6,6 +6,7 @@
 #include "FastAccelWrapper.hpp"
 #include "EventGroupIsrTransoptor.hpp"
 #include "Camera.hpp"
+#include "SynchEsp.hpp"
 #include "esp_log.h"
 
 #define TOP_STEP_PIN int8_t(GPIO_NUM_32)
@@ -20,13 +21,26 @@
 #define UART0_TX GPIO_NUM_1
 #define UART0_RX GPIO_NUM_3
 
-using TaskType       = Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>;
-using EventFlagsType = EventGroup<EventGroupHandle_t>;
+using TaskType       = Mission< DefaultMissionPlatformBundle , DefaultMissionBehaviourBundle >;
+using EventFlagsType = FreeRTOSEventGroup;
 using PlannerType    = ScurvePlanner<moveBlock_t, TaskType>;
 using StepperType    = FastAccelWrapper;
-// Nema's task carries its own named bit (plannersQueueFull) in the parent -> child layout.
-using NemaTaskType   = Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, NemaFromParentEvent, fromChildEvent>;
+
+/**
+ * Behaviour bundle of Nema's task. Only FromMission differs from the default: it has Nema's own
+ * bit `plannersQueueFull`.
+ */
+struct NemaBehaviour : DefaultMissionBehaviourBundle { using FromMission = NemaFromMissionEvent ; } ;
+using NemaTaskType   = Mission< DefaultMissionPlatformBundle , NemaBehaviour >;
 using EngineType     = Nema<PlannerType, StepperType, NemaTaskType>;
+
+/**
+ * Behaviour bundle of the camera's UART. Only FromExecution differs from the default: it has
+ * Camera's own bit `inputDetected`.
+ */
+struct CameraBehaviour : Sync::DefaultBehaviourBundle { using FromExecution = CameraFromExecutionEvent ; } ;
+using CameraUart     = Sync::EspUart< CameraMessage , 32 , Sync::DefaultPlatformBundle , CameraBehaviour >;
+using CameraType     = Camera< CameraUart >;
 
 using genericSorter = Sorter<
     EventFlagsType,
@@ -34,9 +48,13 @@ using genericSorter = Sorter<
     EngineType,
     EventGroupIsrTransoptor,
     EngineType,
-    Camera
+    CameraType
 >;
 
+/**
+ * All peripherals of the sorter. They are created by peripheralsCreation() and must outlive the
+ * sorter.
+ */
 struct UserHardwareConfiguration
 {
     etl::optional< EventFlagsType > eventFlags;
@@ -46,7 +64,7 @@ struct UserHardwareConfiguration
     etl::optional< PlannerType > slidePlanner;
     etl::optional< EngineType > slideEngine;
 
-    etl::optional< Camera > disksSensor;
+    etl::optional< CameraType > disksSensor;
     etl::optional< StepperType > disksStepper;
     etl::optional< PlannerType > disksPlanner;
     etl::optional< EngineType > disksEngine;
@@ -54,6 +72,14 @@ struct UserHardwareConfiguration
 
 static void plannerEnqueueAdapter(const Scurve::RESULT &) {}
 
+/**
+ * Creates all peripherals and the sorter using them.
+ *
+ * @param peripherals The peripherals are created here.
+ * @param sorter The sorter is created here.
+ *
+ * @return true if everything was created, false if a peripheral failed.
+ */
 bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional< genericSorter > &sorter );
 
 extern "C" void app_main(void)
@@ -85,7 +111,7 @@ extern "C" void app_main(void)
     }
 
     while (true){
-        //  MAIN LOOP SOMEHOW ESCAPED
+        /* MAIN LOOP SOMEHOW ESCAPED */
         ESP_LOGE("APP_MAIN", "Program somehow run away");
         vTaskDelay( pdMS_TO_TICKS(1000) );
     }
@@ -97,25 +123,33 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
             slideSensor, slideStepper, slidePlanner, slideEngine,
             disksSensor, disksStepper, disksPlanner, disksEngine ] = peripherals;
 
-    // EventGroup owns its kernel object (static buffer inside) - construct it in place.
+    /* EventGroup owns its kernel object (static buffer inside) - construct it in place. */
     eventFlags.emplace();
 
-    if ( slideSensor = EventGroupIsrTransoptor::create( PHOTO_PIN, EMITTER_PIN, eventFlags->handle(), BIT_TRANSOPTOR_INPUT );
-         slideSensor == etl::nullopt )
+    /* The interrupt holds the address of the sensor - construct it in place. The emitter must be on:
+     * the sensor signals a blocked beam. */
+    slideSensor.emplace( PHOTO_PIN, EMITTER_PIN, eventFlags->handle(), BIT_TRANSOPTOR_INPUT );
+    if ( !slideSensor->turnOn() )
         return false;
 
     if ( slideStepper = StepperType::create( BOT_STEP_PIN, BOT_DIR_PIN );
          slideStepper == etl::nullopt )
         return false;
 
-    // Objects owning a task are non-movable (the task holds `this`) - construct them in place.
+    /* Objects owning a task are non-movable (the task holds `this`) - construct them in place. */
     slidePlanner.emplace( plannerEnqueueAdapter );
 
     slideEngine.emplace( BOT_STEP_PIN, BOT_DIR_PIN, *slidePlanner, *slideStepper );
 
-    if ( disksSensor = Camera::create( COLORSENSOR_RX_BUFF_SIZE, 10, uart_config_t{}, UART_NUM_1, UART0_TX, UART0_RX, *eventFlags );
-         disksSensor == etl::nullopt )
-        return false;
+    /* Camera owns its EspUart (and its task) - construct in place , the arguments go to EspUart. */
+    uart_config_t cameraUartCfg {};
+    cameraUartCfg.baud_rate  = 115200;
+    cameraUartCfg.data_bits  = UART_DATA_8_BITS;
+    cameraUartCfg.parity     = UART_PARITY_DISABLE;
+    cameraUartCfg.stop_bits  = UART_STOP_BITS_1;
+    cameraUartCfg.flow_ctrl  = UART_HW_FLOWCTRL_DISABLE;
+    cameraUartCfg.source_clk = UART_SCLK_DEFAULT;
+    disksSensor.emplace( cameraUartCfg, UART_NUM_1, UART0_RX, UART0_TX );
 
     if ( disksStepper = StepperType::create( TOP_STEP_PIN, TOP_DIR_PIN );
          disksStepper == etl::nullopt )

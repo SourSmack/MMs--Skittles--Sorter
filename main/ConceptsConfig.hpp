@@ -7,6 +7,9 @@
 
 
 
+/**
+ * Event group the Sorter can wait on, see EventGroup.
+ */
 template < class T >
 concept EventGroupConcept = requires(   T EventGroup , const T  ConstEventGroup , 
 
@@ -24,6 +27,9 @@ concept EventGroupConcept = requires(   T EventGroup , const T  ConstEventGroup 
 };     
 
 
+/**
+ * Motor engine: starts, stops and makes moves, see Nema.
+ */
 template< class T >
 concept EngineConcept = requires( T Engine, const T ConstEngine , 
                             //const int8_t stepPin , const int8_t dirPin , typename T::Planner &planner ,typename T::Stepper &engine  , typename T::Task  &task, 
@@ -45,6 +51,11 @@ concept EngineConcept = requires( T Engine, const T ConstEngine ,
 
 };
 
+/**
+ * Planner turning moves into motions, see ScurvePlanner. It either returns motions
+ * ( calculateFrequency() and recieve() ) or passes them on by itself ( calculateFrequency()
+ * returning void ).
+ */
 template<class T>
 concept PlannerConcept = requires( T Planner , T ConstPlanner , 
                                     const moveBlock_t &move ){
@@ -61,6 +72,9 @@ concept PlannerConcept = requires( T Planner , T ConstPlanner ,
     
 };
 
+/**
+ * Stepper motor making motions, see FastAccelWrapper.
+ */
 template< class T > 
 concept StepperConcept  = requires( T Stepper , const T ConstStepper , 
                                     const motionBlock_t  motion ,
@@ -74,35 +88,39 @@ concept StepperConcept  = requires( T Stepper , const T ConstStepper ,
     //{ T::create( step , dir ) }  -> std::same_as< etl::optional< T >> ;
 };
 
+/**
+ * Task with two-way signalling, see Mission. The owner uses the task itself, the task function
+ * only gets T::Execution.
+ */
 template< class T>
 concept TaskConcept = 
                     requires( 
                                 T Task , const T ConstTask ,
-                                typename T::Context &Ctx ,              // child's view of the task
-                                const typename T::fromParentEvent toChild ,   // typed bits: parent -> child
-                                const typename T::fromChildEvent toParent ,  // typed bits: child -> parent
+                                typename T::Execution &Execution ,         /* execution's view of the task */
+                                const typename T::fromMissionEvent toExecution ,  /* typed bits: Mission -> execution */
+                                const typename T::fromExecutionEvent toMission ,  /* typed bits: execution -> Mission */
                                 void * arg ,  const uint32_t stackSize , const uint32_t priority,  //  etl::optional< T> T::createTask( ... ) 
                                 const uint32_t ms , 
                                 const uint32_t message , const uint32_t delay   
                                                 ){
 
-    // Owners construct their task in place, binding their private static entry point with `this`.
-    requires std::constructible_from< T , void (*)( typename T::Context& , void* ) , void* , uint32_t , uint32_t > ;
+    /* Owners construct their task in place, binding their private static entry point with `this`. */
+    requires std::constructible_from< T , void (*)( typename T::Execution& , void* ) , void* , uint32_t , uint32_t > ;
 
     //{ T::create(  task ,  arg ,   stackSize ,  priority) }  -> std::same_as< etl::optional< T >> ;
     //requires !std::destructible<T> ; // private/protected : ~T(){ .... } ;
 
     //{ Task.set( task , arg , stackSize , priority  ) } -> std::same_as< bool > ;
-    { Task.notify( toChild ) }               -> std::same_as< bool > ;
-    { Task.requestStop() }   -> std::same_as< bool > ;
+    { Task.notifyExecution( toExecution ) }      -> std::same_as< bool > ;
+    { Task.requestExecutionStop() }   -> std::same_as< bool > ;
     { Task.join() }          -> std::same_as< bool > ; 
     { Task.start() } -> std::same_as< bool > ;
-    { Task.waitForChild( toParent , delay ) } -> std::same_as< bool > ;
+    { Task.waitForExecutionEvents( toMission , delay ) } -> std::same_as< bool > ;
 
-    // child side - only through the Context passed to the task function
-    { Ctx.stopRequested() }                   -> std::same_as< bool > ;
-    { Ctx.waitForNotify( toChild , delay ) }  -> std::same_as< bool > ;
-    { Ctx.notifyParent( toParent ) }          -> std::same_as< bool > ;
+    /* execution side - only through the Execution passed to the task function */
+    { Execution.stopRequested() }                          -> std::same_as< bool > ;
+    { Execution.waitForMissionEvents( toExecution , delay ) } -> std::same_as< bool > ;
+    { Execution.notifyMission( toMission ) }               -> std::same_as< bool > ;
 
     { T::waitMS( ms )} -> std::same_as<void> ;
     { T::MAX_DELAY } -> std::convertible_to< uint32_t > ;
@@ -111,15 +129,37 @@ concept TaskConcept =
  
 };
 
+/**
+ * Sensor that can be turned on, read and listened to, see EventGroupIsrTransoptor. The type of a
+ * sample is up to the sensor.
+ */
 template< class T > 
 concept SensorConcept =     
                     requires( T Sensor , const T ConstSensor ) {
 
     { Sensor.turnOn()}              -> std::same_as< bool > ;
     { Sensor.turnOff()}             -> std::same_as< bool > ;
-    { ConstSensor.getSample() }     -> std::same_as< uint32_t > ; 
+    ConstSensor.getSample() ;
     { Sensor.stopListeningIT()}     -> std::same_as< bool >   ;
     { Sensor.listenIT()}            -> std::same_as< bool >   ;
+};
+
+/**
+ * Sensor signalling its input in its own event group, with `inputDetectedBit` in eventGroup(), see
+ * Camera. Its sample is a text message ( T::message_t ): value().text holds writtenBytes()
+ * characters.
+ */
+template< class T >
+concept SignallingSensorConcept =
+                    SensorConcept< T > &&
+                    EventGroupConcept< typename T::eventGroup_t > &&
+                    requires( T Sensor , const T ConstSensor , const typename T::message_t message ) {
+
+    { Sensor.eventGroup() }         -> std::same_as< typename T::eventGroup_t& > ;
+    { T::inputDetectedBit }         -> std::convertible_to< uint32_t > ;
+    { ConstSensor.getSample() }     -> std::same_as< typename T::message_t > ;
+    { +message.value().text }       -> std::same_as< const char* > ;
+    { message.writtenBytes() }      -> std::convertible_to< std::size_t > ;
 };
 
 /*

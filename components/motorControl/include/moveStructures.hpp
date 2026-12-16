@@ -2,6 +2,10 @@
 #include "cstdint"
 
 
+/**
+ * One motion for a stepper: a number of steps at a constant rate. Converts to false when all
+ * fields are 0, which marks the end of a move.
+ */
 struct motionBlock_t
 {
     uint32_t ticks ;
@@ -16,19 +20,35 @@ struct motionBlock_t
 };
 
 
+/**
+ * One move with an S-curve profile: speed up, travel, slow down.
+ *
+ * Units: steps for distances, steps / time unit for speeds, steps / time unit^2 for accelerations.
+ */
 struct moveBlock_t
 {
 
     double steps { 0 } ;
-    // measureUnit / speedUnit^2 |   measureUnit^2 / speedUnit
-    // describes accelaration and constant movement 
+    /* measureUnit / speedUnit^2 |   measureUnit^2 / speedUnit
+     * describes accelaration and constant movement */
     double startAcc { 0 }  , maxAcc { 0  } ,  endAcc { 0} ; 
 
     double startSpeed { 0  } , traversalSpeed { 0 } , endSpeed { 0 } ; 
 
-    // how many units to make with assigned speed in regards to part of the move (start,traversal,end) 
+    /* how many units to make with assigned speed in regards to part of the move (start,traversal,end) */
     double startSteps{0} , traversalSteps{0} , endSteps  {0}; 
 
+    /**
+     * Creates a move and divides its steps between the three parts. If the move is too short for
+     * the given speeds and accelerations, all of those are set to 0 and only `steps` is kept.
+     *
+     * @param steps Length of the move.
+     * @param ss Start speed.
+     * @param sa Start acceleration. Must not be 0.
+     * @param ts Traversal speed.
+     * @param es End speed.
+     * @param ea End acceleration. Must not be 0.
+     */
     constexpr moveBlock_t( double  steps , double ss =  0 , double sa = 5 , double ts = 100 , double es  = 0 , double ea = 5): steps( steps ) , startAcc(sa)  , endAcc(ea), startSpeed(ss) , traversalSpeed(ts) ,  endSpeed(es) {
 
         startSteps = (( ts * ts ) - ( ss * ss ))  / ( 2.0f*sa )  ; 
@@ -48,6 +68,11 @@ struct moveBlock_t
 
 
 
+/**
+ * Options of a move:
+ * - IrqWhenFinished: signal the end of the move. Not used yet.
+ * - enqueue: add the move to the queue of the planner instead of making it at once.
+ */
 struct moveInfo_t 
 {
     bool IrqWhenFinished : 1  ; 

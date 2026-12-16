@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <algorithm>
+#include <string_view>
 
 
 
@@ -18,7 +19,6 @@
 
 #define RX_BUFF_SIZE 1024
 
-#define BIT_DISKSSENSOR_INPUT 1 << 0  
 #define BIT_TRANSOPTOR_INPUT 1 << 1  
 #define BIT_SLIDE_ENGINE_FINISHED 1 << 2  
 #define BIT_DISK_ENGINE_FINISHED 1 << 3 
@@ -41,7 +41,7 @@
 #define makeIsr  true 
 #define enqueMove true 
 
-// encapsulte this logic into one object 
+/* encapsulte this logic into one object */
 constexpr  etl::array<moveBlock_t , 6> cupsMoves{ 
     moveBlock_t { RED_CUP_DEGREE_POS  } , 
     moveBlock_t { ORANGE_CUP_DEGREE_POS  } ,
@@ -53,6 +53,22 @@ constexpr  etl::array<moveBlock_t , 6> cupsMoves{
 };
 
 inline constexpr auto UNKNOWN_CUP_IDX = cupsMoves.size() - 1 ;
+
+/* Names of the colours sent by the camera, in the order of cupsMoves ( without the unknown one ). */
+inline constexpr etl::array< std::string_view , UNKNOWN_CUP_IDX > cupsColors{ "red" , "orange" , "yellow" , "purple" , "green" } ;
+
+/**
+ * Finds the cup for a colour.
+ *
+ * @param color Name of the colour. It must match exactly, including the letter case.
+ *
+ * @return Index in cupsMoves, UNKNOWN_CUP_IDX for a colour without its own cup.
+ */
+constexpr std::size_t cupIdxOf( const std::string_view color ){
+    for ( std::size_t i{0} ; i < cupsColors.size() ; ++i )
+        if ( cupsColors[ i ] == color ) return i ;
+    return UNKNOWN_CUP_IDX ;
+}
 
 constexpr moveBlock_t flushCandy{ 2 }; 
 constexpr moveBlock_t fetchCandy{ 1 }; 
@@ -70,7 +86,9 @@ constexpr moveBlock_t spinForever{ 0 } ;
 
 #define GENERATE_ENUM_MEMBER(name, bit) name = (1 << bit),
 
-// create error codes that clears which&why peripherals malfuntion
+/**
+ * Error codes, one bit per peripheral or step that failed. Combine them with operator|.
+ */
 enum class  ErrCode : uint16_t {
     
     OK          = 0 ,
@@ -78,6 +96,11 @@ enum class  ErrCode : uint16_t {
     MAX 
 };
 #define GENERATE_STRUCT_MEMBER(name, bit) uint16_t name : 1;
+
+/**
+ * Status of the Sorter: an ErrCode readable as a whole ( rawMask ) or bit by bit. Converts to true
+ * when there is an error.
+ */
 union sorterErrFlags{
     struct{
         SORTER_ERR_FLAGS_FUNCTION_GENERATOR( GENERATE_STRUCT_MEMBER ) 
@@ -86,7 +109,7 @@ union sorterErrFlags{
     ErrCode rawMask ;
 
     constexpr sorterErrFlags(): rawMask( ErrCode::OK ){}
-    // implicit conversion 
+    /* implicit conversion */
     constexpr sorterErrFlags( ErrCode err ): rawMask( err ){} 
 
     constexpr   bool operator!=( const ErrCode err)const {
@@ -107,6 +130,30 @@ constexpr ErrCode operator|( const  ErrCode a  , const ErrCode b  ){
 
 struct UserHardwareConfiguration ; 
 
+/**
+ * Candy sorter. Its task homes both engines once, then sorts candies one by one until it is
+ * stopped: the disks fetch a candy, the disks sensor reads its colour, the slide moves to the
+ * matching cup and the disks drop the candy.
+ *
+ * The object must never be copied or moved, because its task holds `this`. Construct it in place
+ * ( e.g. etl::optional::emplace ). The peripherals are kept by reference and must outlive it.
+ *
+ * @param EventFlagsType Event group signalled by the slide sensor, see EventGroupConcept.
+ * @param TaskType Task type, see TaskConcept.
+ * @param SlideEngineType Engine of the slide, see EngineConcept.
+ * @param SlideSensorType Sensor of the slide position, see SensorConcept.
+ * @param DisksEngineType Engine of the disks, see EngineConcept.
+ * @param DisksSensorType Color sensor with its own event group, see SignallingSensorConcept.
+ *
+ * Example usage:
+ * @code{c}
+ * etl::optional< genericSorter > sorter ;
+ * sorter.emplace( eventFlags , slideEngine , slideSensor , disksEngine , disksSensor ) ;
+ *
+ * sorter->startSorting() ;
+ * if ( sorter->getStatus() ) sorter->stopSorting() ;
+ * @endcode
+ */
 template < 
     EventGroupConcept EventFlagsType ,
     TaskConcept  TaskType  ,
@@ -115,10 +162,12 @@ template <
     SensorConcept SlideSensorType , 
 
     EngineConcept DisksEngineType, 
-    SensorConcept DisksSensorType 
+    SignallingSensorConcept DisksSensorType 
 
 > 
 class Sorter{
+
+    friend class SorterTesting ;
 
 public:
 
@@ -126,6 +175,17 @@ public:
     static constexpr uint32_t DEFAULT_STACK_SIZE { 2048 } ;
     static constexpr uint32_t DEFAULT_PRIORITY   { 4 } ;
 
+    /**
+     * Creates the sorter without starting it, see startSorting().
+     *
+     * @param p_eventGroup Event group signalled by the slide sensor ( BIT_TRANSOPTOR_INPUT ).
+     * @param p_slideEngine Engine of the slide.
+     * @param p_slidePositionSensor Sensor of the slide position.
+     * @param p_disksEngine Engine of the disks.
+     * @param p_colorSensor Color sensor of the disks.
+     * @param stackSize Stack size of the task.
+     * @param priority Priority of the task.
+     */
     Sorter( EventFlagsType  &p_eventGroup , 
             SlideEngineType &p_slideEngine , 
             SlideSensorType &p_slidePositionSensor , 
@@ -140,37 +200,62 @@ public:
                                                 disksSensor( p_colorSensor )
                                                 {} 
 
-    // The owned task holds `this` - the object must never be copied or moved.
-    // Construct it in place (e.g. etl::optional::emplace).
+    /* The owned task holds `this` - the object must never be copied or moved.
+     * Construct it in place (e.g. etl::optional::emplace). */
     Sorter( const Sorter & ) = delete ;
     Sorter &operator=( const Sorter & ) = delete ;
 
 
 
 
+    /**
+     * Starts the sorting task. Errors are reported by getStatus().
+     */
     void startSorting() {
         sortingTask.start() ; 
     } 
 
+    /**
+     * Returns the status of the sorter.
+     *
+     * @return ErrCode::OK, the homing step that failed, or ErrCode::disksSensor when the sensor
+     *   didn't start for sorting.
+     */
     sorterErrFlags getStatus()const{ return status ; }
 
+    /**
+     * Stops the sorting task and waits until it finishes the current candy.
+     *
+     * @return Always ErrCode::OK.
+     */
     sorterErrFlags stopSorting(){ 
         sortingTask.join() ; 
         return ErrCode::OK ;
     }
 
+    /**
+     * Sorts one candy. A colour without its own cup goes to the cup for unknown ones.
+     *
+     * @return Always ErrCode::OK.
+     */
     sorterErrFlags sortSingleCandy( /*moveBlock_t cupAddress*/ ){
         
         disksEngine.move( fetchCandy  );
-        const auto rawIdx = disksSensor.getSample()  ; 
-        const auto safeIdx = ( rawIdx <  UNKNOWN_CUP_IDX ) ? rawIdx : UNKNOWN_CUP_IDX ; 
+        const auto message = disksSensor.getSample() ;
+        const std::string_view color{ message.value().text , message.writtenBytes() } ;
 
-        slideEngine.moveToCup( cupsMoves[ safeIdx ] ) ; 
+        slideEngine.moveToCup( cupsMoves[ cupIdxOf( color ) ] ) ; 
         disksEngine.move( flushCandy  );
 
         return ErrCode::OK ;
     }
 
+    /**
+     * Spins the disks until their sensor signals an input, waiting for it up to 3 times. The
+     * sensor is stopped afterwards, the sorting task starts it again.
+     *
+     * @return ErrCode::OK, or the peripherals that failed.
+     */
     sorterErrFlags homingDisks(){
 
 
@@ -180,7 +265,7 @@ public:
         
 
         auto i{4} ;
-        while ( --i && !eventGroup.waitBits( BIT_DISKSSENSOR_INPUT , EventFlagsType::MAX_DELAY )){}
+        while ( --i && !disksSensor.eventGroup().waitBits( DisksSensorType::inputDetectedBit , DisksSensorType::eventGroup_t::MAX_DELAY )){}
         if ( !i ){
             if ( !disksEngine.stop() ) 
                 return ErrCode::eventGroup | ErrCode::disksEngine ;
@@ -198,6 +283,12 @@ public:
 
     }
 
+    /**
+     * Moves the slide until its sensor signals an input, waiting for it up to 3 times. The sensor
+     * only listens during the homing.
+     *
+     * @return ErrCode::OK, or the peripherals that failed.
+     */
     sorterErrFlags homingSlide(){
 
 
@@ -241,8 +332,14 @@ private:
     sorterErrFlags status  ; 
     
 
-    // Task entry point stays private: only this class binds it (with `this`) to its own task.
-    static void _sortingFunction( typename TaskType::Context &ctx , void *pvParameter){
+    /**
+     * Task function: homing once, then sorting in a loop with the disks sensor listening. Private, so only this class binds it
+     * ( with `this` ) to its own task.
+     *
+     * @param execution Execution's view of the task.
+     * @param pvParameter The Sorter object.
+     */
+    static void _sortingFunction( typename TaskType::Execution &execution , void *pvParameter){
         auto& instance = *static_cast< Sorter * >( pvParameter ) ;
         auto& status = instance.status ;
 
@@ -262,8 +359,13 @@ private:
 
         if ( status != ErrCode::OK ) return ;
 
-
-        while ( ! ctx.stopRequested() ){
+        while ( ! execution.stopRequested() ){
+            /* Before every candy: homingDisks() stops the sensor, and a transfer error pauses it. It
+             * keeps listening after the loop, so its input doesn't pile up unread. */
+            if ( !instance.disksSensor.listenIT() ){
+                status = ErrCode::disksSensor ;
+                return ;
+            }
             instance.sortSingleCandy() ;
         }
 

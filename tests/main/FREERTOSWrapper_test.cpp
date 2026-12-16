@@ -1,6 +1,6 @@
 #include "Mission.hpp"
 #include "ConceptsConfig.hpp"
-#include "Nema.hpp"              // NemaFromParentEvent (custom layout)
+#include "Nema.hpp"              /* NemaFromMissionEvent (custom layout) */
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
@@ -66,8 +66,11 @@ void __wrap_vPortYield(void) {
 }
 }
 
-void dummyFunction( Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::Context &ctx , void * arg){
-    while ( !ctx.stopRequested() ){
+/* alias - a comma in the type would break the gtest macros */
+using DefaultMission = Mission< DefaultMissionPlatformBundle , DefaultMissionBehaviourBundle > ;
+
+void dummyFunction( DefaultMission::Execution &execution , void * arg){
+    while ( !execution.stopRequested() ){
         std::cout << "doing something ..." << std::endl ;
     }
     std::cout << "stopRequested() called , exiting dummyFunction" << std::endl ;
@@ -77,7 +80,7 @@ void dummyFunction( Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromPa
 class FREERTOSTest : public ::testing::Test {
 protected:
     MockFreeRTOS rtosMock;
-    Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent> dummyTask{ dummyFunction, nullptr, 2048, 5 };
+    DefaultMission dummyTask{ dummyFunction, nullptr, 2048, 5 };
 
     void SetUp() override {
         g_freeRTOS = &rtosMock;
@@ -97,36 +100,36 @@ protected:
         dummyTask.joinable = state;
     }
     bool isJoinable() { return dummyTask.joinable; }
-    // Leaves the Mission as never started, so its destructor doesn't wait for a task.
+    /* Leaves the Mission as never started, so its destructor doesn't wait for a task. */
     void resetTask() {
         setTaskRunning(false);
         setJoinable(false);
     }
-    // Child's view of dummyTask (private member - the fixture is a friend of Mission).
-    Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::Context &ctx() { return dummyTask.ctx; }
-    EventGroupHandle_t fromChildHandle() { return dummyTask.fromChildEvents.handle(); }
+    /* Execution's view of dummyTask (private member - the fixture is a friend of Mission). */
+    DefaultMission::Execution &execution() { return dummyTask.execution; }
+    EventGroupHandle_t fromExecutionHandle() { return dummyTask.fromExecutionEvents.handle(); }
 
-    // Child's mailbox (TCB notification) bit names.
-    static uint32_t stopBits()   { return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromParentEvent::stop.bits; }
-    static uint32_t pauseBits()  { return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromParentEvent::pause.bits; }
-    static uint32_t resumeBits() { return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromParentEvent::resume.bits; }
-    // Parent's mailbox (event group) bit names.
-    static uint32_t finishedBit()   { return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromChildEvent::finished.bits; }
-    static uint32_t fromChildFreeBits(){ return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromChildEvent::freeSpace.bits; }
+    /* Execution's mailbox (TCB notification) bit names. */
+    static uint32_t stopBits()   { return DefaultMission::fromMissionEvent::stopMission.bits; }
+    static uint32_t pauseBits()  { return DefaultMission::fromMissionEvent::pauseMission.bits; }
+    static uint32_t resumeBits() { return DefaultMission::fromMissionEvent::resumeMission.bits; }
+    /* Mission's mailbox (event group) bit names. */
+    static uint32_t finishedBit()   { return DefaultMission::fromExecutionEvent::missionFinished.bits; }
+    static uint32_t fromExecutionFreeBits(){ return DefaultMission::fromExecutionEvent::freeEventBits.bits; }
 
-    // Sets the (private) task handle of any Mission specialization - the fixture is its friend.
+    /* Sets the (private) task handle of any Mission specialization - the fixture is its friend. */
     template< class M > static void setTaskHandle( M &mission , TaskHandle_t handle ) { mission.taskHandle = handle ; }
 
-    // Raw bits -> typed events (the API takes the layout types, not uint32_t).
-    static Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromParentEvent toChild( uint32_t raw )  { return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromParentEvent{ raw }; }
-    static Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromChildEvent toParent( uint32_t raw ) { return Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent>::fromChildEvent{ raw }; }
+    /* Raw bits -> typed events (the API takes the layout types, not uint32_t). */
+    static DefaultMission::fromMissionEvent toExecution( uint32_t raw )  { return DefaultMission::fromMissionEvent{ raw }; }
+    static DefaultMission::fromExecutionEvent toMission( uint32_t raw ) { return DefaultMission::fromExecutionEvent{ raw }; }
 };
 using  FREERTOS_notify_test = FREERTOSTest ; 
 using  FREERTOS_requestStop_test = FREERTOSTest ; 
 using  FREERTOS_join_test = FREERTOSTest ; 
 using  FREERTOS_start_test = FREERTOSTest ; 
 using  FREERTOS_stopRequested_test = FREERTOSTest ; 
-using  FREERTOS_waitForNotify_test = FREERTOSTest ;
+using  FREERTOS_waitForMissionEvents_test = FREERTOSTest ;
 using  FREERTOS_waitMs_test = FREERTOSTest ;
 using  FREERTOS_parentMailbox_test = FREERTOSTest ;
 
@@ -140,7 +143,7 @@ TEST_F(FREERTOS_notify_test, ReturnsTrueWhenNotifySucceeds) {
         .Times(1)
         .WillOnce(testing::Return(pdPASS)); 
 
-    bool result = dummyTask.notify(toChild(0x01));
+    bool result = dummyTask.notifyExecution(toExecution(0x01));
 
     EXPECT_TRUE(result);
 }
@@ -151,7 +154,7 @@ TEST_F(FREERTOS_notify_test, ReturnsFalseWhenNotifyFails) {
         .Times(1)
         .WillOnce(testing::Return(0)); 
 
-    bool result = dummyTask.notify(toChild(0x01));
+    bool result = dummyTask.notifyExecution(toExecution(0x01));
 
     EXPECT_FALSE(result);
 }
@@ -162,17 +165,17 @@ bool Mission<TaskHandle_t>::notify( const uint32_t message )   {
     return true ;
 }*/
 TEST_F( FREERTOS_requestStop_test , notifiedSuccess){
-    // Wysyłany jest dokładnie bit stop z unii event.
+    /* Wysyłany jest dokładnie bit stop z unii event. */
     EXPECT_CALL( rtosMock , xTaskGenericNotify( testing::_, testing::_, stopBits(), eSetBits, testing::_ )).Times(1).WillOnce( testing::Return(pdPASS));
     
-    auto result = dummyTask.requestStop() ; 
+    auto result = dummyTask.requestExecutionStop() ; 
     EXPECT_TRUE( result ) ;
 }
 
 TEST_F( FREERTOS_requestStop_test , notifiedNOTSuccess){
     EXPECT_CALL( rtosMock , xTaskGenericNotify( testing::_, testing::_, testing::_, eSetBits, testing::_ )).Times(1).WillOnce( testing::Return(pdFAIL));
     
-    auto result = dummyTask.requestStop() ; 
+    auto result = dummyTask.requestExecutionStop() ; 
     EXPECT_FALSE( result ) ;
 }
 /*
@@ -186,12 +189,12 @@ TEST_F( FREERTOS_join_test , happyPath){
     setTaskRunning( true ) ;
     setJoinable( true ) ;
 
-    // join() wysyła stop do dziecka...
+    /* join() wysyła stop do dziecka... */
     EXPECT_CALL(rtosMock, xTaskGenericNotify(testing::_, testing::_, stopBits(), eSetBits, testing::_))
         .WillOnce(testing::Return( pdPASS )); 
 
-    // ...i czeka na bit `finished` w skrzynce rodzica (task już się zakończył).
-    xEventGroupSetBits( fromChildHandle() , finishedBit() ) ;
+    /* ...i czeka na bit `missionFinished` w skrzynce rodzica (task już się zakończył). */
+    xEventGroupSetBits( fromExecutionHandle() , finishedBit() ) ;
 
     EXPECT_TRUE( dummyTask.join( 0 ) );
     EXPECT_FALSE( isJoinable() ) ;
@@ -217,7 +220,7 @@ TEST_F( FREERTOS_join_test , neverStartedReturnsImmediately){
 }
 
 TEST_F( FREERTOS_join_test , timesOutWithoutFinished){
-    // Task już nie działa (bez stop), ale `finished` jeszcze nie przyszło.
+    /* Task już nie działa (bez stop), ale `missionFinished` jeszcze nie przyszło. */
     setJoinable( true ) ;
     EXPECT_CALL(rtosMock, xTaskGenericNotify(_, _, _, _, _)).Times(0);
 
@@ -234,22 +237,22 @@ bool Mission<TaskHandle_t>::join(){
 }
 */
 TEST_F( FREERTOS_start_test, happyPath ){
-    // Trampolina _trampolineTask musi dostać wskaźnik na Mission (this), nie na arg użytkownika.
+    /* Trampolina _trampolineTask musi dostać wskaźnik na Mission (this), nie na arg użytkownika. */
     EXPECT_CALL( rtosMock , xTaskCreatePinnedToCore( _  , _ , _ , static_cast<void*>( &dummyTask ) , _ , _ , _))
         .Times(1).WillOnce( testing::Return( pdPASS));
     EXPECT_TRUE( dummyTask.start() ) ;
-    // Flaga ustawiana przed utworzeniem taska - join() zaraz po start() nie przegapi taska.
+    /* Flaga ustawiana przed utworzeniem taska - join() zaraz po start() nie przegapi taska. */
     EXPECT_TRUE( dummyTask.isRunning() ) ;
 
-    resetTask() ; // mock nie uruchomił taska - nie pozwól destruktorowi czekać
+    resetTask() ; /* mock nie uruchomił taska - nie pozwól destruktorowi czekać */
 }
 
 TEST_F( FREERTOS_start_test, clearsFinishedFromPreviousRun ){
-    xEventGroupSetBits( fromChildHandle() , finishedBit() ) ;
+    xEventGroupSetBits( fromExecutionHandle() , finishedBit() ) ;
     EXPECT_CALL( rtosMock , xTaskCreatePinnedToCore( _  , _ , _ , _ , _ , _ , _)).WillOnce( testing::Return( pdPASS));
 
     EXPECT_TRUE( dummyTask.start() ) ;
-    EXPECT_EQ( xEventGroupGetBits( fromChildHandle() ) & finishedBit() , 0u ) ;
+    EXPECT_EQ( xEventGroupGetBits( fromExecutionHandle() ) & finishedBit() , 0u ) ;
 
     resetTask() ;
 }
@@ -262,7 +265,7 @@ TEST_F( FREERTOS_start_test, xTaskCreateFAIL ){
 }
 
 TEST_F( FREERTOS_start_test, nullTaskFunctionFails ){
-    Mission<TaskHandle_t, EventGroup<EventGroupHandle_t>, fromParentEvent, fromChildEvent> emptyTask{ nullptr, nullptr, 2048, 5 };
+    DefaultMission emptyTask{ nullptr, nullptr, 2048, 5 };
     EXPECT_CALL( rtosMock , xTaskCreatePinnedToCore( _  , _ , _ , _ , _ , _ , _)).Times(0);
     EXPECT_FALSE( emptyTask.start() ) ;
 }
@@ -279,42 +282,44 @@ TEST_F( FREERTOS_event_test, flagsAreDistinctNonZeroMasks ){
 }
 
 TEST_F( FREERTOS_event_test, reservedBitsAreTheLastThree ){
-    // Pierwsze 29 bitów (freeSpace) wolne dla użytkownika, ostatnie 3 zajęte przez Mission.
+    /* Pierwsze 29 bitów (freeEventBits) wolne dla użytkownika, ostatnie 3 zajęte przez Mission. */
     const uint32_t reserved = stopBits() | pauseBits() | resumeBits() ;
     EXPECT_EQ( reserved , ~( ( 1u << 29 ) - 1u ) ) ;
 }
 
 TEST_F( FREERTOS_event_test, parentMailboxLayout ){
-    // 23 bity dla dziecka, `finished` zaraz nad nimi, górne 8 bitów zostaje FreeRTOS.
-    EXPECT_EQ( fromChildFreeBits() , ( 1u << 23 ) - 1u ) ;
+    /* 23 bity dla dziecka, `missionFinished` zaraz nad nimi, górne 8 bitów zostaje FreeRTOS. */
+    EXPECT_EQ( fromExecutionFreeBits() , ( 1u << 23 ) - 1u ) ;
     EXPECT_EQ( finishedBit() , 1u << 23 ) ;
 }
 
-// ------------------------------------------------------------ skrzynka rodzica (event group)
+/*-----------------------------------------------------------*/
 
-TEST_F( FREERTOS_parentMailbox_test, notifyParentThenWaitForChild ){
-    EXPECT_TRUE( ctx().notifyParent( toParent( 1u << 3 ) ) ) ;
-    EXPECT_TRUE( dummyTask.waitForChild( toParent( 1u << 3 ) , 0 ) ) ;
-    // odebrane bity są czyszczone
-    EXPECT_FALSE( dummyTask.waitForChild( toParent( 1u << 3 ) , 0 ) ) ;
+/* skrzynka rodzica (event group) */
+
+TEST_F( FREERTOS_parentMailbox_test, notifyMissionThenWaitForChild ){
+    EXPECT_TRUE( execution().notifyMission( toMission( 1u << 3 ) ) ) ;
+    EXPECT_TRUE( dummyTask.waitForExecutionEvents( toMission( 1u << 3 ) , 0 ) ) ;
+    /* odebrane bity są czyszczone */
+    EXPECT_FALSE( dummyTask.waitForExecutionEvents( toMission( 1u << 3 ) , 0 ) ) ;
 }
 
-TEST_F( FREERTOS_parentMailbox_test, waitForChildTimesOutWithoutBits ){
-    EXPECT_FALSE( dummyTask.waitForChild( toParent( 1u << 2 ) , 0 ) ) ;
+TEST_F( FREERTOS_parentMailbox_test, waitForExecutionTimesOutWithoutBits ){
+    EXPECT_FALSE( dummyTask.waitForExecutionEvents( toMission( 1u << 2 ) , 0 ) ) ;
 }
 
-TEST_F( FREERTOS_parentMailbox_test, checkChildReturnsAndClears ){
-    ctx().notifyParent( toParent( ( 1u << 1 ) | ( 1u << 2 ) ) ) ;
-    EXPECT_EQ( dummyTask.checkChild().bits , ( 1u << 1 ) | ( 1u << 2 ) ) ;
-    EXPECT_EQ( dummyTask.checkChild().bits , 0u ) ;
+TEST_F( FREERTOS_parentMailbox_test, takeExecutionEventsReturnsAndClears ){
+    execution().notifyMission( toMission( ( 1u << 1 ) | ( 1u << 2 ) ) ) ;
+    EXPECT_EQ( dummyTask.takeExecutionEvents().bits , ( 1u << 1 ) | ( 1u << 2 ) ) ;
+    EXPECT_EQ( dummyTask.takeExecutionEvents().bits , 0u ) ;
 }
 
 TEST_F( FREERTOS_parentMailbox_test, childCantSetReservedBits ){
-    // `finished` i bity FreeRTOS są poza zasięgiem dziecka.
-    EXPECT_FALSE( ctx().notifyParent( toParent( finishedBit() ) ) ) ;
-    EXPECT_FALSE( ctx().notifyParent( toParent( 1u << 30 ) ) ) ;
-    EXPECT_EQ( xEventGroupGetBits( fromChildHandle() ) , 0u ) ;
-    EXPECT_FALSE( dummyTask.waitForChild( toParent( finishedBit() ) , 0 ) ) ;
+    /* `missionFinished` i bity FreeRTOS są poza zasięgiem dziecka. */
+    EXPECT_FALSE( execution().notifyMission( toMission( finishedBit() ) ) ) ;
+    EXPECT_FALSE( execution().notifyMission( toMission( 1u << 30 ) ) ) ;
+    EXPECT_EQ( xEventGroupGetBits( fromExecutionHandle() ) , 0u ) ;
+    EXPECT_FALSE( dummyTask.waitForExecutionEvents( toMission( finishedBit() ) , 0 ) ) ;
 }
 /*
 bool Mission<TaskHandle_t>::start() {
@@ -328,7 +333,7 @@ TEST_F( FREERTOS_stopRequested_test , noNotificationAvaiable ){
     EXPECT_CALL(rtosMock, xTaskGenericNotifyWait(_, _, _, _, _))
         .WillOnce(Return(pdFAIL));
 
-    EXPECT_FALSE( ctx().stopRequested() );
+    EXPECT_FALSE( execution().stopRequested() );
 }
 
 TEST_F( FREERTOS_stopRequested_test , incorrectSignal ){
@@ -341,7 +346,7 @@ TEST_F( FREERTOS_stopRequested_test , incorrectSignal ){
             Return(pdPASS)               
         ));
 
-    EXPECT_FALSE( ctx().stopRequested() );
+    EXPECT_FALSE( execution().stopRequested() );
 }
 TEST_F( FREERTOS_stopRequested_test , happyPath ){
     
@@ -351,7 +356,7 @@ TEST_F( FREERTOS_stopRequested_test , happyPath ){
             Return(pdPASS)                           
         ));
 
-    EXPECT_TRUE( ctx().stopRequested() );
+    EXPECT_TRUE( execution().stopRequested() );
 }
 /*
 bool Mission<TaskHandle_t>::stopRequested(   ){
@@ -377,14 +382,14 @@ void Mission<TaskHandle_t>::waitMs( const uint32_t ms ) {
 
 */
 
-TEST_F(FREERTOS_waitForNotify_test, returnsFalseOnTimeout) {
+TEST_F(FREERTOS_waitForMissionEvents_test, returnsFalseOnTimeout) {
     EXPECT_CALL(rtosMock, xTaskGenericNotifyWait(_, _, _, _, _))
         .WillOnce(Return(pdFAIL));
 
-    EXPECT_FALSE( ctx().waitForNotify(toChild(0x01), 1000) );
+    EXPECT_FALSE( execution().waitForMissionEvents(toExecution(0x01), 1000) );
 }
 
-TEST_F(FREERTOS_waitForNotify_test, returnsFalseOnIncorrectBit) {
+TEST_F(FREERTOS_waitForMissionEvents_test, returnsFalseOnIncorrectBit) {
     uint32_t expectedBit = 0x01;
     uint32_t receivedBit = 0x02;
 
@@ -394,10 +399,10 @@ TEST_F(FREERTOS_waitForNotify_test, returnsFalseOnIncorrectBit) {
             Return(pdPASS)                 
         ));
 
-    EXPECT_FALSE( ctx().waitForNotify(toChild(expectedBit), 1000) );
+    EXPECT_FALSE( execution().waitForMissionEvents(toExecution(expectedBit), 1000) );
 }
 
-TEST_F(FREERTOS_waitForNotify_test, returnsTrueOnCorrectBit) {
+TEST_F(FREERTOS_waitForMissionEvents_test, returnsTrueOnCorrectBit) {
     uint32_t expectedBit = 0x08;
     
     EXPECT_CALL(rtosMock, xTaskGenericNotifyWait(_, _, _, _, _))
@@ -406,7 +411,7 @@ TEST_F(FREERTOS_waitForNotify_test, returnsTrueOnCorrectBit) {
             Return(pdPASS)
         ));
 
-    EXPECT_TRUE( ctx().waitForNotify(toChild(expectedBit), 1000) );
+    EXPECT_TRUE( execution().waitForMissionEvents(toExecution(expectedBit), 1000) );
 }
 
 TEST_F(FREERTOS_waitMs_test, callsVTaskDelayWithCorrectTicks) {
@@ -420,58 +425,61 @@ TEST_F(FREERTOS_waitMs_test, callsVTaskDelayWithCorrectTicks) {
 }
 
 
-// ------------------------------------------------------------ własne układy bitów (parametry szablonu)
+/*-----------------------------------------------------------*/
+
+/* własne układy bitów (parametry szablonu) */
 
 namespace {
-struct NoStopEvent : BitMask< NoStopEvent > {
-    using BitMask::BitMask ;
+struct NoStopEvent : BitMaskOperations< NoStopEvent > {
+    using BitMaskOperations::BitMaskOperations ;
     static const NoStopEvent other ;
 };
 inline constexpr NoStopEvent NoStopEvent::other { 1u } ;
 
-struct NoFinishedEvent : BitMask< NoFinishedEvent > {
-    using BitMask::BitMask ;
-    static const NoFinishedEvent reserved ;
+struct NoFinishedEvent : BitMaskOperations< NoFinishedEvent > {
+    using BitMaskOperations::BitMaskOperations ;
+    static const NoFinishedEvent reservedEventBits ;
 };
-inline constexpr NoFinishedEvent NoFinishedEvent::reserved { 0xFF000000u } ;
+inline constexpr NoFinishedEvent NoFinishedEvent::reservedEventBits { 0xFF000000u } ;
 
-// `finished` w bitach zarezerwowanych przez FreeRTOS - odrzucone w czasie kompilacji.
-struct FinishedInReservedEvent : BitMask< FinishedInReservedEvent > {
-    using BitMask::BitMask ;
-    static const FinishedInReservedEvent finished , reserved ;
+/* `missionFinished` w bitach zarezerwowanych przez FreeRTOS - odrzucone w czasie kompilacji. */
+struct FinishedInReservedEvent : BitMaskOperations< FinishedInReservedEvent > {
+    using BitMaskOperations::BitMaskOperations ;
+    static const FinishedInReservedEvent missionFinished , reservedEventBits ;
 };
-inline constexpr FinishedInReservedEvent FinishedInReservedEvent::finished         { 1u << 24 } ;
-inline constexpr FinishedInReservedEvent FinishedInReservedEvent::reserved { 0xFF000000u } ;
+inline constexpr FinishedInReservedEvent FinishedInReservedEvent::missionFinished   { 1u << 24 } ;
+inline constexpr FinishedInReservedEvent FinishedInReservedEvent::reservedEventBits { 0xFF000000u } ;
 
-// Ma `stop`, ale nie dziedziczy po BitMask.
+/* Ma `stopMission`, ale nie dziedziczy po BitMaskOperations. */
 struct NotABitMask {
     uint32_t bits ;
-    static const NotABitMask stop ;
+    static const NotABitMask stopMission ;
 };
-inline constexpr NotABitMask NotABitMask::stop { 1u } ;
+inline constexpr NotABitMask NotABitMask::stopMission { 1u } ;
 }
 
-static_assert(  FromParentEventLayout< fromParentEvent > ) ;
-static_assert(  FromParentEventLayout< NemaFromParentEvent > ) ;
-static_assert(  FromChildEventLayout< fromChildEvent > ) ;
-static_assert( !FromParentEventLayout< uint32_t > ) ;
-static_assert( !FromParentEventLayout< NoStopEvent > ) ;
-static_assert( !FromChildEventLayout< NoFinishedEvent > ) ;
-static_assert( !FromChildEventLayout< fromParentEvent > ) ;
-static_assert( !FromChildEventLayout< FinishedInReservedEvent > ) ;
-static_assert( !FromParentEventLayout< NotABitMask > ) ;
+static_assert(  Concept::FromMissionEventLayout< fromMissionEvent > ) ;
+static_assert(  Concept::FromMissionEventLayout< NemaFromMissionEvent > ) ;
+static_assert(  Concept::FromExecutionEventLayout< fromExecutionEvent > ) ;
+static_assert( !Concept::FromMissionEventLayout< uint32_t > ) ;
+static_assert( !Concept::FromMissionEventLayout< NoStopEvent > ) ;
+static_assert( !Concept::FromExecutionEventLayout< NoFinishedEvent > ) ;
+static_assert( !Concept::FromExecutionEventLayout< fromMissionEvent > ) ;
+static_assert( !Concept::FromExecutionEventLayout< FinishedInReservedEvent > ) ;
+static_assert( !Concept::FromMissionEventLayout< NotABitMask > ) ;
 
-// Operatory BitMask są constexpr.
-static_assert( ( fromParentEvent::pause | fromParentEvent::resume ).bits == 0xC0000000u ) ;
-static_assert( ( fromParentEvent::pause & fromParentEvent::resume ) == fromParentEvent{} ) ;
-static_assert( static_cast< bool >( fromParentEvent::stop ) ) ;
+/* Operatory BitMaskOperations są constexpr. */
+static_assert( ( fromMissionEvent::pauseMission | fromMissionEvent::resumeMission ).bits == 0xC0000000u ) ;
+static_assert( ( fromMissionEvent::pauseMission & fromMissionEvent::resumeMission ) == fromMissionEvent{} ) ;
+static_assert( static_cast< bool >( fromMissionEvent::stopMission ) ) ;
 
 TEST_F( FREERTOS_event_test, customLayoutRequestStopSendsItsStopBit ){
-    // Własny układ: `stop` w innym miejscu niż w domyślnym - Mission bierze go z podanego typu.
-    Mission< TaskHandle_t , EventGroup< EventGroupHandle_t > , NemaFromParentEvent , fromChildEvent > nemaTask{ nullptr , nullptr , 2048 , 5 } ;
+    /* Własny układ: `stopMission` w innym miejscu niż w domyślnym - Mission bierze go z podanego typu. */
+    struct NemaTestBehaviour : DefaultMissionBehaviourBundle { using FromMission = NemaFromMissionEvent ; } ;
+    Mission< DefaultMissionPlatformBundle , NemaTestBehaviour > nemaTask{ nullptr , nullptr , 2048 , 5 } ;
     setTaskHandle( nemaTask , (TaskHandle_t)1 ) ;
 
-    EXPECT_CALL( rtosMock , xTaskGenericNotify( _ , _ , NemaFromParentEvent::stop.bits , eSetBits , _ ) ).WillOnce( Return( pdPASS ) ) ;
+    EXPECT_CALL( rtosMock , xTaskGenericNotify( _ , _ , NemaFromMissionEvent::stopMission.bits , eSetBits , _ ) ).WillOnce( Return( pdPASS ) ) ;
 
-    EXPECT_TRUE( nemaTask.requestStop() ) ;
+    EXPECT_TRUE( nemaTask.requestExecutionStop() ) ;
 }

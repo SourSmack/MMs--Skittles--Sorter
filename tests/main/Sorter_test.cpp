@@ -27,35 +27,41 @@ class SorterTesting : public ::testing::Test {
 protected:
     using mockEng = EngMOCK<PlannerMOCK, StepperMOCK, TaskMOCK>;
     using mockEventFlags = EventGroupMOCK<EventGroupHandle_t, EventBits_t>;
-    using GenericSorter = Sorter<mockEventFlags, TaskMOCK, mockEng, SensorMOCK, mockEng, SensorMOCK>;
+    using GenericSorter = Sorter<mockEventFlags, TaskMOCK, mockEng, SensorMOCK, mockEng, SignallingSensorMOCK>;
 
-    // =====================================================================
-    // UWAGA: Zmienne poniżej inicjalizują się kaskadowo z góry na dół.
-    // Nie zmieniaj ich kolejności, bo wywoła to błąd kompilacji.
-    // =====================================================================
+    /*-----------------------------------------------------------*/
+
+    /* UWAGA: Zmienne poniżej inicjalizują się kaskadowo z góry na dół.
+     * Nie zmieniaj ich kolejności, bo wywoła to błąd kompilacji. */
 
     EventGroupHandle_t eg{};
 
-    // --- EVENT FLAGS ---
-    // Inicjalizujemy opcjonal dokładnie tak samo jak przez 'auto' w Twoim kodzie, 
-    // a pod nim od razu tworzymy wygodną referencję.
-    etl::optional<mockEventFlags> tmp_eventFlags = mockEventFlags::create(eg, (BIT_DISKSSENSOR_INPUT | BIT_TRANSOPTOR_INPUT | BIT_SLIDE_ENGINE_FINISHED | BIT_DISK_ENGINE_FINISHED));
+    /*-----------------------------------------------------------*/
+
+    /* EVENT FLAGS
+     * Inicjalizujemy opcjonal dokładnie tak samo jak przez 'auto' w Twoim kodzie,
+     * a pod nim od razu tworzymy wygodną referencję. */
+    etl::optional<mockEventFlags> tmp_eventFlags = mockEventFlags::create(eg, (BIT_TRANSOPTOR_INPUT | BIT_SLIDE_ENGINE_FINISHED | BIT_DISK_ENGINE_FINISHED));
     mockEventFlags& eventFlags = *tmp_eventFlags;
 
-    // --- SLIDE ---
+    /*-----------------------------------------------------------*/
+
+    /* SLIDE */
     etl::optional<StepperMOCK> tmp_slideStepper = StepperMOCK::create(0, 0);
     StepperMOCK& slideStepper = *tmp_slideStepper;
 
     etl::optional<PlannerMOCK> tmp_slidePlanner = PlannerMOCK::create();
     PlannerMOCK& slidePlanner = *tmp_slidePlanner;
 
-    // EngMOCK używa wygenerowanych referencji, które są już bezpiecznie zainicjalizowane wyżej
+    /* EngMOCK używa wygenerowanych referencji, które są już bezpiecznie zainicjalizowane wyżej */
     etl::optional<mockEng> tmp_slideEng = mockEng::create(0, 0, slidePlanner, slideStepper);
     mockEng& slideEng = *tmp_slideEng;
 
-    SensorMOCK slideSensor{}; // O ile ten Mock ma konstruktor bezargumentowy
+    SensorMOCK slideSensor{}; /* O ile ten Mock ma konstruktor bezargumentowy */
 
-    // --- DISKS ---
+    /*-----------------------------------------------------------*/
+
+    /* DISKS */
     etl::optional<PlannerMOCK> tmp_disksPlanner = PlannerMOCK::create();
     PlannerMOCK& disksPlanner = *tmp_disksPlanner;
 
@@ -65,27 +71,34 @@ protected:
     etl::optional<mockEng> tmp_disksEng = mockEng::create(0, 0, disksPlanner, disksStepper);
     mockEng& disksEng = *tmp_disksEng;
 
-    SensorMOCK disksSensor{};
+    SignallingSensorMOCK disksSensor{};
 
-    // --- GŁÓWNY OBIEKT (Sorter) ---
-    // Możemy przechować go w etl::optional i zbudować dopiero wewnątrz konstruktora,
-    // gdzie wszystkie referencje (np. slideEng, disksEng) na pewno są już ustalone.
+    /*-----------------------------------------------------------*/
+
+    /* GŁÓWNY OBIEKT (Sorter)
+     * Możemy przechować go w etl::optional i zbudować dopiero wewnątrz konstruktora,
+     * gdzie wszystkie referencje (np. slideEng, disksEng) na pewno są już ustalone. */
     etl::optional< GenericSorter > sorter ;
 
     SorterTesting() {
-        // Konstrukcja głównego obiektu Sortera w miejscu
+        /* Konstrukcja głównego obiektu Sortera w miejscu */
         sorter.emplace( eventFlags, slideEng, slideSensor, disksEng, disksSensor );
     }
+
+    /* Uruchamia funkcję zadania tak, jak związał ją Sorter (zadanie jest prywatne - fixture to friend). */
+    void runTask() { sorter->sortingTask.runEntry(); }
+    TaskMOCK::Execution &execution() { return sorter->sortingTask.execution; }
 
     void TearDown() override {
         testing::Mock::VerifyAndClearExpectations(&engMockImpl);
         testing::Mock::VerifyAndClearExpectations(&taskMockImpl);
         testing::Mock::VerifyAndClearExpectations(&eventGroupMockImpl<EventGroupHandle_t, EventBits_t>);
+        testing::Mock::VerifyAndClearExpectations(&eventGroupMockImpl<DummyGroup, DummyMember>);
     }
 };
 
 inline std::ostream& operator<<(std::ostream& os, const sorterErrFlags& flags) {
-    // Wypisujemy rawMask jako liczbę szesnastkową dla łatwego czytania bitów
+    /* Wypisujemy rawMask jako liczbę szesnastkową dla łatwego czytania bitów */
     constexpr auto names = magic_enum::enum_names< ErrCode >() ;
 
     if ( !static_cast<uint16_t>( flags.rawMask ) ){
@@ -110,12 +123,11 @@ using ::testing::Return;
 TEST_F( sortSingleCandyTEST , HappyPath){
     testing::InSequence seq ;
 
-    auto testingValue{ 0 } ;
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_, testing::_)).Times(1);
 
-    EXPECT_CALL( disksSensor , getSample() ).Times(1).WillOnce( testing::Return( testingValue ) );
+    EXPECT_CALL( disksSensor , getSample() ).Times(1).WillOnce( testing::Return( SignallingSensorMOCK::messageOf( "red\n" ) ) );
 
-    EXPECT_CALL( engMockImpl , moveToCupImpl( cupsMoves[ testingValue ] , testing::_, testing::_)).Times(1) ;
+    EXPECT_CALL( engMockImpl , moveToCupImpl( cupsMoves[ 0 ] , testing::_, testing::_)).Times(1) ;
 
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_, testing::_)).Times(1) ;
 
@@ -126,6 +138,30 @@ TEST_F( sortSingleCandyTEST , HappyPath){
 
 
 }
+
+/* Empty message - the camera hasn't sent anything yet. */
+TEST_F( sortSingleCandyTEST , EmptyMessageGoesToUnknownCup ){
+    EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_, testing::_)).Times(2);
+    EXPECT_CALL( disksSensor , getSample() ).Times(1).WillOnce( testing::Return( SignallingSensorMOCK::message_t{} ) );
+    EXPECT_CALL( engMockImpl , moveToCupImpl( cupsMoves[ UNKNOWN_CUP_IDX ] , testing::_, testing::_)).Times(1) ;
+
+    EXPECT_EQ( sorter->sortSingleCandy() , ErrCode::OK ) ;
+}
+
+/* All cups have the same position for now, so the choice of the cup is checked by its index. */
+TEST( CupIdxOfTest , EveryColorHasItsOwnCup ){
+    EXPECT_EQ( cupIdxOf( "red" )    , 0u ) ;
+    EXPECT_EQ( cupIdxOf( "orange" ) , 1u ) ;
+    EXPECT_EQ( cupIdxOf( "yellow" ) , 2u ) ;
+    EXPECT_EQ( cupIdxOf( "purple" ) , 3u ) ;
+    EXPECT_EQ( cupIdxOf( "green" )  , 4u ) ;
+}
+
+TEST( CupIdxOfTest , OtherTextGoesToUnknownCup ){
+    for ( const auto color : { "blue" , "Brown " , "unknown" , "" , "re" , "redd" , "Red" , "0" } )
+        EXPECT_EQ( cupIdxOf( color ) , UNKNOWN_CUP_IDX ) << color ;
+}
+
 TEST_F( startSortingTest , HappyPath){
     testing::InSequence sq ;
     EXPECT_CALL( taskMockImpl ,   start() ).Times(1);
@@ -134,6 +170,49 @@ TEST_F( startSortingTest , HappyPath){
 }
 
 
+/* Homing wyłącza czujnik dysków - przed sortowaniem musi zostać włączony ponownie.
+ * Oba przebiegi w jednym teście, bo homing wykonuje się tylko raz na cały program. */
+TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
+    testing::InSequence sq ;
+
+    /* 1. przebieg: homing, ponowne włączenie czujnika, jeden cukierek */
+    EXPECT_CALL( slideSensor , listenIT() ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( (eventGroupMockImpl<EventGroupHandle_t, EventBits_t>) , waitBits( _ , _ ) ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , stop() ).WillOnce( Return( true ) );
+    EXPECT_CALL( slideSensor , stopListeningIT() ).WillOnce( Return( true ) );
+
+    EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( _ , _ ) ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , stop() ).WillOnce( Return( true ) );
+    EXPECT_CALL( disksSensor , stopListeningIT() ).WillOnce( Return( true ) );
+
+    EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
+    EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( disksSensor , getSample() ).WillOnce( Return( SignallingSensorMOCK::messageOf( "green\n" ) ) );
+    EXPECT_CALL( engMockImpl , moveToCupImpl( _ , _ , _ ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( true ) );
+
+    /* 2. przebieg: bez homingu, przy drugim cukierku czujnik się nie włącza - sortowanie się kończy */
+    EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
+    EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( disksSensor , getSample() ).WillOnce( Return( SignallingSensorMOCK::messageOf( "red\n" ) ) );
+    EXPECT_CALL( engMockImpl , moveToCupImpl( _ , _ , _ ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
+    EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( false ) );
+
+    runTask() ;
+    EXPECT_EQ( sorter->getStatus() , ErrCode::OK ) ;
+
+    runTask() ;
+    EXPECT_EQ( sorter->getStatus() , ErrCode::disksSensor ) ;
+}
+
 TEST_F( DisksHomingTest  , sensorDONTDetectsUnder5thAttempts ){
     testing::InSequence sq ;
 
@@ -141,7 +220,7 @@ TEST_F( DisksHomingTest  , sensorDONTDetectsUnder5thAttempts ){
 
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_ , testing::_ ) ).Times(1);
 
-    EXPECT_CALL( (eventGroupMockImpl<EventGroupHandle_t, EventBits_t>) , waitBits( BIT_DISKSSENSOR_INPUT , mockEventFlags::MAX_DELAY ) )
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::inputDetectedBit , SignallingSensorMOCK::eventGroup_t::MAX_DELAY ) )
         .WillRepeatedly( testing::Return( false )) ;
     EXPECT_CALL( engMockImpl , stop() ).Times(1).WillOnce( testing::Return( true )); 
 
@@ -179,7 +258,7 @@ TEST_F( DisksHomingTest  , sensorDetectsUnder5thAttempts ){
 
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_ , testing::_ ) ).Times(1);
 
-    EXPECT_CALL( (eventGroupMockImpl<EventGroupHandle_t, EventBits_t>) , waitBits( BIT_DISKSSENSOR_INPUT , mockEventFlags::MAX_DELAY ) )
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::inputDetectedBit , SignallingSensorMOCK::eventGroup_t::MAX_DELAY ) )
         .WillOnce( testing::Return( false ))
         .WillOnce( testing::Return( false ))
         .WillOnce( testing::Return( true ))

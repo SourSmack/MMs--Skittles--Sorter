@@ -1,4 +1,4 @@
-//  g++ -std=c++23 -g Nema_test.cpp -o Nema_test -I$(pwd)/../components/libs/etl/include
+/* g++ -std=c++23 -g Nema_test.cpp -o Nema_test -I$(pwd)/../components/libs/etl/include */
 
 #include "../components/motorControl/include/Nema.hpp"
 #include "etl/optional.h"

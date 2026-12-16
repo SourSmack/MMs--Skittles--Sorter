@@ -1,204 +1,150 @@
 #pragma once
 
 #include <cstdint>
-#include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
-#include "freertos/idf_additions.h"
-#include "driver/uart.h"
-#include <etl/string.h>
-#include "SynchEsp.hpp"
-#include "EventGroup.hpp"
-#include "EventQueue.hpp"
-#include "etl/optional.h"
-#include "Courier.hpp"
-#include "Mission.hpp"
-#include "portmacro.h"
+#include <concepts>
+#include <type_traits>
+#include <utility>
+#include "Message.hpp"
+#include "BitMaskOperations.hpp"
 
-#define COLORSENSOR_WORD_SIZE 20
+#define CAMERA_WORD_SIZE  32
 
 
-template< class Mission_t  >
+/**
+ * Ready-made text payload: one word from the camera, at most 32 characters. It is trivially
+ * copyable, so frames go straight into `text`. There is no '\0' at the end, the number of received
+ * characters is CameraMessage::writtenBytes().
+ */
+struct CameraWord {
+    char text[ CAMERA_WORD_SIZE ] ;
+};
+
+/**
+ * Text message of the camera, ended with '\n' ( not stored ) or after 32 characters.
+ */
+using CameraMessage = Agua::Message< CameraWord , '\n' > ;
+
+
+/**
+ * Color sensor ( camera ) on UART. Every complete message is stored by Uart and signalled with
+ * `inputDetectedBit` in its event group.
+ *
+ * The object must never be copied or moved: the callback holds `this` and Uart owns a task.
+ * Construct it in place ( e.g. etl::optional::emplace ).
+ *
+ * @param Uart Complete UART type, e.g. Sync::EspUart. Camera takes the message type from it
+ *   ( message_t ). Its fromExecutionEvent layout needs the bit `inputDetected`, see
+ *   CameraFromExecutionEvent.
+ *
+ * Example usage:
+ * @code{c}
+ * struct CameraBehaviour : Sync::DefaultBehaviourBundle { using FromExecution = CameraFromExecutionEvent ; } ;
+ * using CameraUart = Sync::EspUart< CameraMessage , 32 , Sync::DefaultPlatformBundle , CameraBehaviour > ;
+ *
+ * Camera< CameraUart > camera { uartCfg , UART_NUM_1 , rxPin , txPin } ;
+ *
+ * camera.listenIT() ;
+ * if ( camera.eventGroup().waitBits( camera.inputDetectedBit , 1000 ) )
+ *     use( camera.getSample().value() ) ;
+ * @endcode
+ */
+template< class Uart >
 class Camera
 {
+public:
+    using message_t    = typename Uart::message_t ;
+    using eventGroup_t = std::remove_reference_t< decltype( std::declval< Uart& >().eventGroup() ) > ;
+
+
+    /**
+     * Set in eventGroup() after every received message.
+     */
+    static constexpr uint32_t inputDetectedBit { Uart::fromExecutionEvent::inputDetected.bits } ;
+
 private:
-    /*uart_config_t cameraUart;
-    uart_port_t uartNum;
-    int buffsize;
-    int rxPin;
-    int txPin;
-    int queSize;*/
+    /* mutable: getSample() is const (SensorConcept), reading the newest message doesn't change the sensor. */
+    mutable Uart uart ;
 
-    SynchEsp< Mission_t, 
-              32, 
-              Courier_t >  stringPatternUart ; 
-
-    //EventQueue<QueueHandle_t> eventQueueUartPattern{nullptr};
-    //EventGroup<EventGroupHandle_t> eventGroup;
-
-    static constexpr auto transferCallback = +[]( void *arg) -> bool {
-        auto& instance = * static_cast< Camera<Mission_t>*( arg ) ;
-        // its missing uart configuartion for pattern detection
-        uart_event_t event;
-
-        if ( !instance.eventQueueUartPattern( &event , portMAX_DELAY ) )
-            continue ;
-
-        if (event.type != UART_PATTERN_DET)
-        {
-            uart_flush_input(instance->uartNum);
-            continue;
-        }
-
-        int pos = uart_pattern_pop_pos(instance->uartNum);
-        if (pos == -1)
-            continue;
-
-        if (pos >= static_cast<int>(sizeof(dtmp)))
-        {
-            uart_flush(instance->uartNum);
-            continue;
-        }
-
-        int readLen = uart_read_bytes(instance->uartNum, dtmp, pos + 1, pdMS_TO_TICKS(100));
-        if (readLen >= 0)
-        {
-            dtmp[readLen] = '\0';
-        }
-
-        etl::string<32> tmpString{reinterpret_cast<char *>(dtmp)};
-        instance->last_word = tmpString;
-
-        instance->eventGroup().setBits(instance->colorSensorBit);
-
-    }
-
-    etl::string<COLORSENSOR_WORD_SIZE> last_word;
-
-   /* static void uartTask(void *arg)
-    {
-        auto instance = static_cast<Camera *>(arg);
-
-        int8_t dtmp[64];
-        uart_event_t event;
-
-        while (!FREETask::waitForNotify(FREETask::stopBit, 0))
-        {
-            while (FREETask::waitForNotify(FREETask::pauseBit, FREETask::MAX_DELAY)) {}
-
-            if (!xQueueReceive(instance->queHandle, &event, portMAX_DELAY))
-                continue;
-
-            if (event.type != UART_PATTERN_DET)
-            {
-                uart_flush_input(instance->uartNum);
-                continue;
-            }
-
-            int pos = uart_pattern_pop_pos(instance->uartNum);
-            if (pos == -1)
-                continue;
-
-            if (pos >= static_cast<int>(sizeof(dtmp)))
-            {
-                uart_flush(instance->uartNum);
-                continue;
-            }
-
-            int readLen = uart_read_bytes(instance->uartNum, dtmp, pos + 1, pdMS_TO_TICKS(100));
-            if (readLen >= 0)
-            {
-                dtmp[readLen] = '\0';
-            }
-
-            etl::string<32> tmpString{reinterpret_cast<char *>(dtmp)};
-            instance->last_word = tmpString;
-
-            instance->eventGroup.setBits(instance->colorSensorBit);
-        }
-    }*/
-
+    /**
+     * Uart's message-stored callback, runs in the transfer task. Sets `inputDetectedBit`.
+     *
+     * @param arg The Camera object.
+     */
+    static void messageStored( void * arg ) ;
 
 public:
-    /*bool uartConfiguration(uart_config_t uartConfig,
-                           uart_port_t uartNum,
-                           int buffsize,
-                           int rxPin,
-                           int txPin,
-                           int queSize,
-                           EventQueue<QueueHandle_t> queHandle,
-                           EventGroup<EventGroupHandle_t> &p_eventGroup)
-    {
-        if (uartConfig.baud_rate == 0)
-        {
-            uartConfig.parity = UART_PARITY_DISABLE;
-            uartConfig.data_bits = UART_DATA_8_BITS;
-            uartConfig.baud_rate = 115200;
-            uartConfig.flow_ctrl = UART_HW_FLOWCTRL_DISABLE;
-            uartConfig.source_clk = UART_SCLK_DEFAULT;
-            uartConfig.stop_bits = UART_STOP_BITS_1;
-        }
+    /**
+     * Creates the camera and its Uart in place.
+     *
+     * @param uartArgs Arguments of Uart's constructor.
+     */
+    template< class... UartArgs >
+        requires std::constructible_from< Uart , UartArgs... >
+    explicit Camera( UartArgs&&... uartArgs ) ;
 
-        uartNum = uartNum;
-        cameraUart = uartConfig;
-        buffsize = buffsize;
-        rxPin = rxPin;
-        txPin = txPin;
-        queSize = queSize;
+    /* The callback holds `this` and Uart owns a task - construct in place, never copy/move. */
+    Camera( const Camera & ) = delete ;
+    Camera &operator=( const Camera & ) = delete ;
 
-        QueueHandle_t rawQueue = nullptr;
-
-        uart_param_config(this->uartNum, &this->cameraUart);
-        uart_set_pin(this->uartNum, this->txPin, this->rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-        if (uart_driver_install(this->uartNum, this->buffsize, 0, this->queSize, &rawQueue, 0) != ESP_OK)
-        {
-            return false;
-        }
-
-        if (rawQueue == nullptr)
-            return false;
-
-        this->queHandle = EventQueue<QueueHandle_t>{rawQueue};
-
-        // xTaskCreate(uart_task_wrapper, "uartTask", 4096, this, 5, &task);
-
-        uart_enable_pattern_det_baud_intr(this->uartNum, '\n', 1, 9, 0, 0);
-        uart_pattern_queue_reset(this->uartNum, this->queSize);
-
-        return true;
-    }*/
-
-    Camera(/*int buffsize,
-           int queSize,
-           const pc_uart_config_t &uartCfg,
-           uart_port_t uartNum,
-           int txPin,
-           int rxPin,*/
-           EventQueue<QueueHandle_t> queHandle,
-           const EventGroup<EventGroupHandle_t> &eg)
-        : cameraUart(uartCfg),
-          uartNum(uartNum),
-          buffsize(buffsize),
-          rxPin(rxPin),
-          txPin(txPin),
-          queSize(queSize),
-          queHandle(queHandle),
-          eventGroup(eg)
-    {
-    }
-
-    static etl::optional<Camera> create(int buffsize,
-                                        int queSize,
-                                        const pc_uart_config_t &uartCfg,
-                                        uart_port_t uartNum,
-                                        int txPin,
-                                        int rxPin,
-                                        const EventGroup<EventGroupHandle_t> &eg);
-
+    /**
+     * Stops receiving. Messages received so far stay available.
+     *
+     * @return true if the transfer task finished or wasn't running.
+     */
     bool stopListeningIT();
+
+    /**
+     * Starts receiving, or resumes it after a transfer error. Call it before every read; when
+     * everything works the call changes nothing.
+     *
+     * @return true if Uart is listening.
+     */
     bool listenIT();
+
+    /**
+     * Same as listenIT(): the camera has no separate power control.
+     *
+     * @return true if Uart is listening.
+     */
     bool turnOn();
+
+    /**
+     * Same as stopListeningIT(): the camera has no separate power control.
+     *
+     * @return true if the transfer task finished or wasn't running.
+     */
     bool turnOff();
-    uint32_t getSample() const;
-    Message_t next() ;
-    Message_t newest() ;
+
+    /**
+     * Returns a copy of the newest message. The message isn't marked as read, so next() can still
+     * return it.
+     *
+     * @return The message, an empty one ( writtenBytes() == 0 ) when nothing was received yet.
+     */
+    message_t getSample() const;
+
+    /**
+     * Returns the oldest unread message in place, without a copy. It is given back when the handle
+     * leaves scope.
+     *
+     * @return Handle of the message, empty if there was none.
+     */
+    typename message_t::Ptr next() ;
+
+    /**
+     * Returns the newest message in place, without a copy, even if it was already read. It is
+     * given back when the handle leaves scope.
+     *
+     * @return Handle of the message, empty if there was none or if it is already held.
+     */
+    typename message_t::Ptr newest() ;
+
+    /**
+     * Returns the event group of Uart. Wait here for `inputDetectedBit`.
+     *
+     * @return Reference to the event group.
+     */
+    eventGroup_t &eventGroup() ;
 };
+
+#include "../Camera.cpp"

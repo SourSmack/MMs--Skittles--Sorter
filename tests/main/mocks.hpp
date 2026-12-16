@@ -4,8 +4,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "etl/optional.h"
-#include "Mission.hpp"          // default event layouts
+#include "Mission.hpp"          /* default event layouts */
+#include "Message.hpp"
+#include <algorithm>
 #include <format>
+#include <string_view>
 #include <random>
 
 template <class T, class N>
@@ -47,7 +50,7 @@ struct DummyGroup {};
 struct DummyMember {};
 static_assert(EventGroupConcept<EventGroupMOCK<EventGroupHandle_t, EventBits_t>>);
 
-// Static "this task" utilities that stay static in Mission (waitMS / yield).
+/* Static "this task" utilities that stay static in Mission (waitMS / yield). */
 class StaticTaskMOCK {
 public:
     MOCK_METHOD((void), waitMS, (const uint32_t ms));
@@ -57,49 +60,49 @@ inline StaticTaskMOCK staticMethodsTaskMOCK;
 
 class TaskMockImpl {
 public:
-    MOCK_METHOD((bool), notify, (const uint32_t message));
-    MOCK_METHOD((bool), requestStop, ());
+    MOCK_METHOD((bool), notifyExecution, (const uint32_t message));
+    MOCK_METHOD((bool), requestExecutionStop, ());
     MOCK_METHOD((bool), join, ());
     MOCK_METHOD((bool), start, ());
     MOCK_METHOD((bool), isRunning, ());
-    MOCK_METHOD((bool), waitForChild, (const uint32_t mask, const uint32_t ms));
+    MOCK_METHOD((bool), waitForExecutionEvents, (const uint32_t mask, const uint32_t ms));
 };
 inline TaskMockImpl taskMockImpl;
 
-// Same event-layout template parameters as Mission; TaskMOCK = defaults.
-template <class FromParent = fromParentEvent, class FromChild = fromChildEvent>
+/* Same event-layout template parameters as Mission; TaskMOCK = defaults. */
+template <class FromMission = fromMissionEvent, class FromExecution = fromExecutionEvent>
 class BasicTaskMOCK {
 public:
-    using fromParentEvent = FromParent;
-    using fromChildEvent = FromChild;
+    using fromMissionEvent = FromMission;
+    using fromExecutionEvent = FromExecution;
 
-    // Child's view of the task - a per-object mock, scripted by the test.
-    class Context {
+    /* Execution's view of the task - a per-object mock, scripted by the test. */
+    class Execution {
     public:
         MOCK_METHOD((bool), stopRequested, ());
-        MOCK_METHOD((bool), waitForNotify, (const FromParent mask, const uint32_t delay));
-        MOCK_METHOD((bool), notifyParent, (const FromChild event));
+        MOCK_METHOD((bool), waitForMissionEvents, (const FromMission mask, const uint32_t delay));
+        MOCK_METHOD((bool), notifyMission, (const FromExecution event));
         MOCK_METHOD((void), waitMS, (const uint32_t ms));
         MOCK_METHOD((void), yield, ());
     };
 
-    BasicTaskMOCK(void (*p_entry)(Context&, void* arg), void* p_arg, const uint32_t stackSize, const uint32_t priority)
+    BasicTaskMOCK(void (*p_entry)(Execution&, void* arg), void* p_arg, const uint32_t stackSize, const uint32_t priority)
         : entry(p_entry), arg(p_arg) {}
 
-    // Runs the entry point exactly as the owner bound it (function + `this`), with the mock context.
-    void runEntry() { entry(ctx, arg); }
+    /* Runs the entry point exactly as the owner bound it (function + `this`), with the mock execution. */
+    void runEntry() { entry(execution, arg); }
 
-    void (*entry)(Context&, void*) { nullptr };
+    void (*entry)(Execution&, void*) { nullptr };
     void* arg { nullptr };
-    Context ctx;
+    Execution execution;
 
-    // Typed API forwards raw bits to the shared impl, so expectations stay on uint32_t.
-    bool notify(const FromParent message) { return taskMockImpl.notify(message.bits); }
-    bool requestStop() { return taskMockImpl.requestStop(); }
+    /* Typed API forwards raw bits to the shared impl, so expectations stay on uint32_t. */
+    bool notifyExecution(const FromMission message) { return taskMockImpl.notifyExecution(message.bits); }
+    bool requestExecutionStop() { return taskMockImpl.requestExecutionStop(); }
     bool join() { return taskMockImpl.join(); }
     bool start() { return taskMockImpl.start(); }
     bool isRunning() { return taskMockImpl.isRunning(); }
-    bool waitForChild(const FromChild mask, const uint32_t ms) { return taskMockImpl.waitForChild(mask.bits, ms); }
+    bool waitForExecutionEvents(const FromExecution mask, const uint32_t ms) { return taskMockImpl.waitForExecutionEvents(mask.bits, ms); }
 
     static void yield() { staticMethodsTaskMOCK.yield(); }
     static void waitMS(const uint32_t ms) { staticMethodsTaskMOCK.waitMS(ms); }
@@ -118,6 +121,33 @@ public:
     MOCK_METHOD((bool), listenIT, ());
 };
 static_assert(SensorConcept<SensorMOCK>, "SensorMOCK doesn't meet concept requirments \n");
+
+/* Sensor with its own event group (like Camera) - separate mock impl from the shared event flags. */
+class SignallingSensorMOCK : public SensorMOCK {
+public:
+    struct Word { char text[32]; };
+    using message_t    = Agua::Message<Word, '\n'>;
+    using eventGroup_t = EventGroupMOCK<DummyGroup, DummyMember>;
+    static constexpr uint32_t inputDetectedBit { 1u << 0 };
+
+    MOCK_METHOD((message_t), getSample, (), (const));   /* hides the one of SensorMOCK */
+
+    eventGroup_t& eventGroup() { return group; }
+
+    /* Message as received from the camera. */
+    static message_t messageOf(const std::string_view text) {
+        message_t message{};
+        const auto space = message.writableSpace();
+        const auto size  = std::min(text.size(), space.size());
+        std::transform(text.begin(), text.begin() + size, space.begin(), [](const char c) { return static_cast<std::byte>(c); });
+        message.addWrittenBytes(static_cast<uint16_t>(size));
+        return message;
+    }
+
+private:
+    eventGroup_t group;
+};
+static_assert(SignallingSensorConcept<SignallingSensorMOCK>, "SignallingSensorMOCK doesn't meet concept requirments \n");
 
 class PlannerMockImpl {
 public:
