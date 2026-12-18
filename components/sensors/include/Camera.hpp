@@ -2,8 +2,8 @@
 
 #include <cstdint>
 #include <concepts>
-#include <type_traits>
-#include <utility>
+#include "etl/type_traits.h"
+#include "etl/utility.h"
 #include "Message.hpp"
 #include "BitMaskOperations.hpp"
 
@@ -53,7 +53,7 @@ class Camera
 {
 public:
     using message_t    = typename Uart::message_t ;
-    using eventGroup_t = std::remove_reference_t< decltype( std::declval< Uart& >().eventGroup() ) > ;
+    using eventGroup_t = etl::remove_reference_t< decltype( etl::declval< Uart& >().eventGroup() ) > ;
 
 
     /**

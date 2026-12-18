@@ -98,7 +98,7 @@ public:
      *
      * `obstructionDetected` is then no longer set, unless the callback sets it itself. The
      * interrupt stays on, so the callback is called on every input. The callback runs in an
-     * interrupt: it must be short, use only the FromISR API and should be IRAM_ATTR.
+     * interrupt: it must be short and use only the FromISR API.
      *
      * @param callback Function to call, nullptr brings defaultIsrCallback() back.
      * @param argument Argument passed to the callback.
