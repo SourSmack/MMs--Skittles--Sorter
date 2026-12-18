@@ -4,7 +4,7 @@
 #include "Nema.hpp"
 #include "ScurvePlanner.hpp"
 #include "FastAccelWrapper.hpp"
-#include "EventGroupIsrTransoptor.hpp"
+#include "Transoptor.hpp"
 #include "Camera.hpp"
 #include "SynchEsp.hpp"
 #include "esp_log.h"
@@ -21,6 +21,7 @@
 #define UART0_TX GPIO_NUM_1
 #define UART0_RX GPIO_NUM_3
 
+using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
 using TaskType       = Mission< DefaultMissionPlatformBundle , DefaultMissionBehaviourBundle >;
 using EventFlagsType = FreeRTOSEventGroup;
 using PlannerType    = ScurvePlanner<moveBlock_t, TaskType>;
@@ -46,7 +47,7 @@ using genericSorter = Sorter<
     EventFlagsType,
     TaskType,
     EngineType,
-    EventGroupIsrTransoptor,
+    SlideSensorType,
     EngineType,
     CameraType
 >;
@@ -59,7 +60,7 @@ struct UserHardwareConfiguration
 {
     etl::optional< EventFlagsType > eventFlags;
 
-    etl::optional< EventGroupIsrTransoptor > slideSensor;
+    etl::optional< SlideSensorType > slideSensor;
     etl::optional< StepperType > slideStepper;
     etl::optional< PlannerType > slidePlanner;
     etl::optional< EngineType > slideEngine;
@@ -126,9 +127,9 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
     /* EventGroup owns its kernel object (static buffer inside) - construct it in place. */
     eventFlags.emplace();
 
-    /* The interrupt holds the address of the sensor - construct it in place. The emitter must be on:
-     * the sensor signals a blocked beam. */
-    slideSensor.emplace( PHOTO_PIN, EMITTER_PIN, eventFlags->handle(), BIT_TRANSOPTOR_INPUT );
+    /* The interrupt holds the address of the sensor and the sensor owns its event group - construct
+     * it in place. The emitter must be on: the sensor signals a blocked beam. */
+    slideSensor.emplace( PHOTO_PIN, EMITTER_PIN );
     if ( !slideSensor->turnOn() )
         return false;
 

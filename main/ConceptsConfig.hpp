@@ -130,7 +130,7 @@ concept TaskConcept =
 };
 
 /**
- * Sensor that can be turned on, read and listened to, see EventGroupIsrTransoptor. The type of a
+ * Sensor that can be turned on, read and listened to, see Transoptor. The type of a
  * sample is up to the sensor.
  */
 template< class T > 
@@ -142,6 +142,20 @@ concept SensorConcept =
     ConstSensor.getSample() ;
     { Sensor.stopListeningIT()}     -> std::same_as< bool >   ;
     { Sensor.listenIT()}            -> std::same_as< bool >   ;
+};
+
+/**
+ * Sensor signalling an obstruction in its own event group, with `obstructionDetected` in
+ * eventGroup(), see Transoptor.
+ */
+template< class T >
+concept ObstructionSensorConcept =
+                    SensorConcept< T > &&
+                    EventGroupConcept< typename T::eventGroup_t > &&
+                    requires( T Sensor ) {
+
+    { Sensor.eventGroup() }         -> std::same_as< typename T::eventGroup_t& > ;
+    { T::obstructionDetected }      -> std::convertible_to< uint32_t > ;
 };
 
 /**

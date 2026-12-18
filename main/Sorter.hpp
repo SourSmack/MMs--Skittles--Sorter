@@ -19,7 +19,6 @@
 
 #define RX_BUFF_SIZE 1024
 
-#define BIT_TRANSOPTOR_INPUT 1 << 1  
 #define BIT_SLIDE_ENGINE_FINISHED 1 << 2  
 #define BIT_DISK_ENGINE_FINISHED 1 << 3 
 
@@ -138,10 +137,11 @@ struct UserHardwareConfiguration ;
  * The object must never be copied or moved, because its task holds `this`. Construct it in place
  * ( e.g. etl::optional::emplace ). The peripherals are kept by reference and must outlive it.
  *
- * @param EventFlagsType Event group signalled by the slide sensor, see EventGroupConcept.
+ * @param EventFlagsType Event group shared by the sorter, see EventGroupConcept.
  * @param TaskType Task type, see TaskConcept.
  * @param SlideEngineType Engine of the slide, see EngineConcept.
- * @param SlideSensorType Sensor of the slide position, see SensorConcept.
+ * @param SlideSensorType Sensor of the slide position with its own event group, see
+ *   ObstructionSensorConcept.
  * @param DisksEngineType Engine of the disks, see EngineConcept.
  * @param DisksSensorType Color sensor with its own event group, see SignallingSensorConcept.
  *
@@ -159,7 +159,7 @@ template <
     TaskConcept  TaskType  ,
 
     EngineConcept SlideEngineType , 
-    SensorConcept SlideSensorType , 
+    ObstructionSensorConcept SlideSensorType , 
 
     EngineConcept DisksEngineType, 
     SignallingSensorConcept DisksSensorType 
@@ -178,7 +178,7 @@ public:
     /**
      * Creates the sorter without starting it, see startSorting().
      *
-     * @param p_eventGroup Event group signalled by the slide sensor ( BIT_TRANSOPTOR_INPUT ).
+     * @param p_eventGroup Event group shared by the sorter.
      * @param p_slideEngine Engine of the slide.
      * @param p_slidePositionSensor Sensor of the slide position.
      * @param p_disksEngine Engine of the disks.
@@ -296,7 +296,7 @@ public:
         slideEngine.move( spinForever ) ;
 
         auto i{4} ;
-        while ( --i && !eventGroup.waitBits( BIT_TRANSOPTOR_INPUT , EventFlagsType::MAX_DELAY )){}
+        while ( --i && !slidePositionSensor.eventGroup().waitBits( SlideSensorType::obstructionDetected , SlideSensorType::eventGroup_t::MAX_DELAY )){}
         if ( !i ){
             if ( !slideEngine.stop() ) 
                 return ErrCode::eventGroup | ErrCode::slideEngine ;
