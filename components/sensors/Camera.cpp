@@ -27,7 +27,7 @@ template< class Uart >
 template< class... UartArgs >
     requires std::constructible_from< Uart , UartArgs... >
 Camera< Uart >::Camera( UartArgs&&... uartArgs )
-    : uart( std::forward< UartArgs >( uartArgs )... )
+    : uart( etl::forward< UartArgs >( uartArgs )... )
 {
     uart.setMessageStoredCallback( messageStored , this ) ;
 }

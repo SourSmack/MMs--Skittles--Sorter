@@ -41,7 +41,7 @@ protected:
     /* EVENT FLAGS
      * Inicjalizujemy opcjonal dokładnie tak samo jak przez 'auto' w Twoim kodzie,
      * a pod nim od razu tworzymy wygodną referencję. */
-    etl::optional<mockEventFlags> tmp_eventFlags = mockEventFlags::create(eg, (BIT_TRANSOPTOR_INPUT | BIT_SLIDE_ENGINE_FINISHED | BIT_DISK_ENGINE_FINISHED));
+    etl::optional<mockEventFlags> tmp_eventFlags = mockEventFlags::create(eg, (BIT_SLIDE_ENGINE_FINISHED | BIT_DISK_ENGINE_FINISHED));
     mockEventFlags& eventFlags = *tmp_eventFlags;
 
     /*-----------------------------------------------------------*/
@@ -178,7 +178,7 @@ TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     /* 1. przebieg: homing, ponowne włączenie czujnika, jeden cukierek */
     EXPECT_CALL( slideSensor , listenIT() ).WillOnce( Return( true ) );
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
-    EXPECT_CALL( (eventGroupMockImpl<EventGroupHandle_t, EventBits_t>) , waitBits( _ , _ ) ).WillOnce( Return( true ) );
+    EXPECT_CALL( (eventGroupMockImpl<SlideDummyGroup, SlideDummyMember>) , waitBits( _ , _ ) ).WillOnce( Return( true ) );
     EXPECT_CALL( engMockImpl , stop() ).WillOnce( Return( true ) );
     EXPECT_CALL( slideSensor , stopListeningIT() ).WillOnce( Return( true ) );
 
@@ -239,7 +239,7 @@ TEST_F( SlideHomingTest , sensorDONTDetectsUnder5thAttempts ){
 
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_ , testing::_ ) ).Times(1);
 
-    EXPECT_CALL( (eventGroupMockImpl<EventGroupHandle_t, EventBits_t>) , waitBits( BIT_TRANSOPTOR_INPUT , mockEventFlags::MAX_DELAY ) )
+    EXPECT_CALL( (eventGroupMockImpl<SlideDummyGroup, SlideDummyMember>) , waitBits( SensorMOCK::obstructionDetected , SensorMOCK::eventGroup_t::MAX_DELAY ) )
         .WillRepeatedly( testing::Return( false )) ;
     
     EXPECT_CALL( engMockImpl , stop() ).Times(1).WillOnce( testing::Return( true )); 
@@ -283,7 +283,7 @@ TEST_F( SlideHomingTest , sensorDetectsUnder5thAttempts ){
 
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_ , testing::_ ) ).Times(1);
 
-    EXPECT_CALL( (eventGroupMockImpl<EventGroupHandle_t, EventBits_t>) , waitBits( BIT_TRANSOPTOR_INPUT , mockEventFlags::MAX_DELAY ) )
+    EXPECT_CALL( (eventGroupMockImpl<SlideDummyGroup, SlideDummyMember>) , waitBits( SensorMOCK::obstructionDetected , SensorMOCK::eventGroup_t::MAX_DELAY ) )
         .WillOnce( testing::Return( false ))
         .WillOnce( testing::Return( false ))
         .WillOnce( testing::Return( true ))

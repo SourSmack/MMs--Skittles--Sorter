@@ -4,6 +4,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "etl/optional.h"
+#include "etl/string_view.h"
+#include "etl/byte.h"
 #include "Mission.hpp"          /* default event layouts */
 #include "Message.hpp"
 #include <algorithm>
@@ -48,6 +50,8 @@ public:
 
 struct DummyGroup {};
 struct DummyMember {};
+struct SlideDummyGroup {};
+struct SlideDummyMember {};
 static_assert(EventGroupConcept<EventGroupMOCK<EventGroupHandle_t, EventBits_t>>);
 
 /* Static "this task" utilities that stay static in Mission (waitMS / yield). */
@@ -112,15 +116,24 @@ public:
 using TaskMOCK = BasicTaskMOCK<>;
 static_assert(TaskConcept<TaskMOCK>);
 
+/* Sensor with its own event group (like Transoptor) - separate mock impl from the shared event flags. */
 class SensorMOCK {
 public:
+    using eventGroup_t = EventGroupMOCK<SlideDummyGroup, SlideDummyMember>;
+    static constexpr uint32_t obstructionDetected { 1u << 0 };
+
     MOCK_METHOD((bool), turnOn, ());
     MOCK_METHOD((bool), turnOff, ());
     MOCK_METHOD((uint32_t), getSample, (), (const));
     MOCK_METHOD((bool), stopListeningIT, ());
     MOCK_METHOD((bool), listenIT, ());
+
+    eventGroup_t& eventGroup() { return group; }
+
+private:
+    eventGroup_t group;
 };
-static_assert(SensorConcept<SensorMOCK>, "SensorMOCK doesn't meet concept requirments \n");
+static_assert(ObstructionSensorConcept<SensorMOCK>, "SensorMOCK doesn't meet concept requirments \n");
 
 /* Sensor with its own event group (like Camera) - separate mock impl from the shared event flags. */
 class SignallingSensorMOCK : public SensorMOCK {
@@ -135,11 +148,11 @@ public:
     eventGroup_t& eventGroup() { return group; }
 
     /* Message as received from the camera. */
-    static message_t messageOf(const std::string_view text) {
+    static message_t messageOf(const etl::string_view text) {
         message_t message{};
         const auto space = message.writableSpace();
         const auto size  = std::min(text.size(), space.size());
-        std::transform(text.begin(), text.begin() + size, space.begin(), [](const char c) { return static_cast<std::byte>(c); });
+        std::transform(text.begin(), text.begin() + size, space.begin(), [](const char c) { return static_cast<etl::byte>(c); });
         message.addWrittenBytes(static_cast<uint16_t>(size));
         return message;
     }
