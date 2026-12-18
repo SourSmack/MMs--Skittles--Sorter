@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <algorithm>
-#include <string_view>
+#include "etl/string_view.h"
+#include "etl/array.h"
 
 
 
@@ -54,7 +54,7 @@ constexpr  etl::array<moveBlock_t , 6> cupsMoves{
 inline constexpr auto UNKNOWN_CUP_IDX = cupsMoves.size() - 1 ;
 
 /* Names of the colours sent by the camera, in the order of cupsMoves ( without the unknown one ). */
-inline constexpr etl::array< std::string_view , UNKNOWN_CUP_IDX > cupsColors{ "red" , "orange" , "yellow" , "purple" , "green" } ;
+inline constexpr etl::array< etl::string_view , UNKNOWN_CUP_IDX > cupsColors{ "red" , "orange" , "yellow" , "purple" , "green" } ;
 
 /**
  * Finds the cup for a colour.
@@ -63,8 +63,8 @@ inline constexpr etl::array< std::string_view , UNKNOWN_CUP_IDX > cupsColors{ "r
  *
  * @return Index in cupsMoves, UNKNOWN_CUP_IDX for a colour without its own cup.
  */
-constexpr std::size_t cupIdxOf( const std::string_view color ){
-    for ( std::size_t i{0} ; i < cupsColors.size() ; ++i )
+constexpr size_t cupIdxOf( const etl::string_view color ){
+    for ( size_t i{0} ; i < cupsColors.size() ; ++i )
         if ( cupsColors[ i ] == color ) return i ;
     return UNKNOWN_CUP_IDX ;
 }
@@ -242,7 +242,7 @@ public:
         
         disksEngine.move( fetchCandy  );
         const auto message = disksSensor.getSample() ;
-        const std::string_view color{ message.value().text , message.writtenBytes() } ;
+        const etl::string_view color{ message.value().text , message.writtenBytes() } ;
 
         slideEngine.moveToCup( cupsMoves[ cupIdxOf( color ) ] ) ; 
         disksEngine.move( flushCandy  );

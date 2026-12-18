@@ -173,7 +173,7 @@ concept SignallingSensorConcept =
     { T::inputDetectedBit }         -> std::convertible_to< uint32_t > ;
     { ConstSensor.getSample() }     -> std::same_as< typename T::message_t > ;
     { +message.value().text }       -> std::same_as< const char* > ;
-    { message.writtenBytes() }      -> std::convertible_to< std::size_t > ;
+    { message.writtenBytes() }      -> std::convertible_to< size_t > ;
 };
 
 /*
