@@ -5,23 +5,31 @@
 #include "ScurvePlanner.hpp"
 #include "FastAccelWrapper.hpp"
 #include "Transoptor.hpp"
+#include "TransoptorStub.hpp"
 #include "Camera.hpp"
 #include "SynchEsp.hpp"
 #include "esp_log.h"
 
-#define TOP_STEP_PIN int8_t(GPIO_NUM_32)
-#define TOP_DIR_PIN GPIO_NUM_33
+/* Disks engine ( top ). */
+#define TOP_STEP_PIN GPIO_NUM_14
+#define TOP_DIR_PIN GPIO_NUM_27
 
-#define BOT_STEP_PIN GPIO_NUM_25
-#define BOT_DIR_PIN GPIO_NUM_26
+/* Slide engine ( bottom , cups ). GPIO12 is a strapping pin: if the ESP doesn't boot with the
+ * driver powered, its DIR input pulls the pin high. */
+#define BOT_STEP_PIN GPIO_NUM_13
+#define BOT_DIR_PIN GPIO_NUM_12
 
+/* The transoptor isn't connected yet - TransoptorStub stands in for it, see SlideSensorType.
+ * Its pins must not be 14 / 27 ( disks engine ).
 #define PHOTO_PIN GPIO_NUM_27
 #define EMITTER_PIN GPIO_NUM_14
+*/
 
 #define UART0_TX GPIO_NUM_1
 #define UART0_RX GPIO_NUM_3
 
-using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
+//using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
+using SlideSensorType = TransoptorStub;
 using TaskType       = Mission< DefaultMissionPlatformBundle , DefaultMissionBehaviourBundle >;
 using EventFlagsType = FreeRTOSEventGroup;
 using PlannerType    = ScurvePlanner<moveBlock_t, TaskType>;
@@ -70,8 +78,6 @@ struct UserHardwareConfiguration
     etl::optional< PlannerType > disksPlanner;
     etl::optional< EngineType > disksEngine;
 };
-
-static void plannerEnqueueAdapter(const Scurve::RESULT &) {}
 
 /**
  * Creates all peripherals and the sorter using them.
@@ -127,9 +133,10 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
     /* EventGroup owns its kernel object (static buffer inside) - construct it in place. */
     eventFlags.emplace();
 
-    /* The interrupt holds the address of the sensor and the sensor owns its event group - construct
-     * it in place. The emitter must be on: the sensor signals a blocked beam. */
-    slideSensor.emplace( PHOTO_PIN, EMITTER_PIN );
+    /* Transoptor: the interrupt holds the address of the sensor and the sensor owns its event group -
+     * construct it in place ( slideSensor.emplace( PHOTO_PIN, EMITTER_PIN ) ). The emitter must be
+     * on: the sensor signals a blocked beam. */
+    slideSensor.emplace();
     if ( !slideSensor->turnOn() )
         return false;
 
@@ -138,7 +145,7 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
         return false;
 
     /* Objects owning a task are non-movable (the task holds `this`) - construct them in place. */
-    slidePlanner.emplace( plannerEnqueueAdapter );
+    slidePlanner.emplace();
 
     slideEngine.emplace( BOT_STEP_PIN, BOT_DIR_PIN, *slidePlanner, *slideStepper );
 
@@ -156,7 +163,7 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
          disksStepper == etl::nullopt )
         return false;
 
-    disksPlanner.emplace( plannerEnqueueAdapter );
+    disksPlanner.emplace();
 
     disksEngine.emplace( TOP_STEP_PIN, TOP_DIR_PIN, *disksPlanner, *disksStepper );
 

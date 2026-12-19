@@ -25,6 +25,10 @@ private:
     uint16_t dir{ 0 };
     bool run{ false } ;
 
+    /* The queue holds about 128 ms of motions ( 32 x 4 ms ), waiting longer would empty it. One
+     * FreeRTOS tick at 100 Hz. */
+    static constexpr uint32_t FULL_QUEUE_WAIT_MS { 10 } ;
+
     FastAccelStepper *handle { nullptr };
 
     FastAccelWrapper() = default ;
@@ -45,24 +49,27 @@ public:
     static  etl::optional< FastAccelWrapper >  create( uint16_t step , uint16_t dir );
 
     /**
-     * Adds a motion to the hardware queue. Blocks while the queue is full, trying again every 100
-     * ms.
+     * Adds a motion to the hardware queue. Blocks while the queue is full, trying again every
+     * FULL_QUEUE_WAIT_MS. A motion the queue refuses is logged and dropped. A pause on an empty
+     * queue is skipped.
      *
-     * @param motion Motion to make. `ticks` is cut to 16 bits and `steps` to 8 bits.
+     * @param motion Motion to make. `ticks` is cut to 16 bits and `steps` to 8 bits, `dir` true
+     *   moves backwards.
      */
     void enqueue( motionBlock_t  motion) ; 
     
     /**
-     * Stops the motor.
+     * Stops the motor and suspends the queue until start().
      *
-     * @param instant true stops at once, false slows down first.
+     * @param instant true drops the queued motions, false lets them finish first ( up to about
+     *   128 ms ).
      *
      * @return Always true.
      */
     bool stop(bool instant = false  ) ; 
 
     /**
-     * Lets the motions passed to enqueue() start the motor.
+     * Lets the motions passed to enqueue() start the motor, rearming the queue after stop().
      *
      * @return Always true.
      */

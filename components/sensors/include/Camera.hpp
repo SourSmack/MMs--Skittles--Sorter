@@ -6,6 +6,7 @@
 #include "etl/utility.h"
 #include "Message.hpp"
 #include "BitMaskOperations.hpp"
+#include "../../../main/ConceptsConfig.hpp"     /* SensorStatus */
 
 #define CAMERA_WORD_SIZE  32
 
@@ -94,12 +95,27 @@ public:
     bool stopListeningIT();
 
     /**
-     * Starts receiving, or resumes it after a transfer error. Call it before every read; when
-     * everything works the call changes nothing.
+     * Starts receiving. When Uart already listens the call changes nothing. After a transfer
+     * error use recover(), see status().
      *
      * @return true if Uart is listening.
      */
     bool listenIT();
+
+    /**
+     * Returns whether the camera receives.
+     *
+     * @return SensorStatus::failed after a transfer error until recover(), SensorStatus::stopped
+     *   when Uart doesn't listen ( listenIT() starts it ), SensorStatus::listening otherwise.
+     */
+    SensorStatus status();
+
+    /**
+     * Resumes receiving after a transfer error, dropping the bad input.
+     *
+     * @return true if Uart receives again ( or didn't fail ), false if it couldn't be resumed.
+     */
+    bool recover();
 
     /**
      * Same as listenIT(): the camera has no separate power control.

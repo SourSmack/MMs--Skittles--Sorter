@@ -159,9 +159,17 @@ concept ObstructionSensorConcept =
 };
 
 /**
+ * State of a receiving sensor:
+ * - listening: it receives.
+ * - stopped: it doesn't receive, listenIT() starts it.
+ * - failed: a transfer error stopped it, recover() resumes it.
+ */
+enum class SensorStatus { listening , stopped , failed } ;
+
+/**
  * Sensor signalling its input in its own event group, with `inputDetectedBit` in eventGroup(), see
  * Camera. Its sample is a text message ( T::message_t ): value().text holds writtenBytes()
- * characters.
+ * characters. status() tells whether it receives, recover() resumes it after a transfer error.
  */
 template< class T >
 concept SignallingSensorConcept =
@@ -174,6 +182,8 @@ concept SignallingSensorConcept =
     { ConstSensor.getSample() }     -> std::same_as< typename T::message_t > ;
     { +message.value().text }       -> std::same_as< const char* > ;
     { message.writtenBytes() }      -> std::convertible_to< size_t > ;
+    { Sensor.status() }             -> std::same_as< SensorStatus > ;
+    { Sensor.recover() }            -> std::same_as< bool > ;
 };
 
 /*

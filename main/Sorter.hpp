@@ -9,6 +9,7 @@
 
 #include "etl/optional.h"
 #include "etl/string.h"
+#include "etl/limits.h"
 
 #include "Mission.hpp"
 
@@ -30,24 +31,39 @@
 #define NEMA_FREQ 1000000 
 #define u32 uint32_t 
 
-#define RED_CUP_DEGREE_POS 30 
-#define ORANGE_CUP_DEGREE_POS 30 
-#define YELLOW_CUP_DEGREE_POS 30 
-#define PURPLE_CUP_DEGREE_POS 30 
-#define GREEN_CUP_DEGREE_POS 30 
-#define UNKNOWN_CUP_DEGREE_POS 30 
+/* Positions of the cups, 60° apart. The slide points at the red cup after homing. */
+#define RED_CUP_DEGREE_POS 0 
+#define ORANGE_CUP_DEGREE_POS 60 
+#define YELLOW_CUP_DEGREE_POS 120 
+#define PURPLE_CUP_DEGREE_POS 180 
+#define GREEN_CUP_DEGREE_POS 240 
+#define UNKNOWN_CUP_DEGREE_POS 300 
 
 #define makeIsr  true 
 #define enqueMove true 
 
-/* encapsulte this logic into one object */
+/* Full steps per revolution of the slide motor ( 1.8° , no gear ). */
+inline constexpr double SLIDE_STEPS_PER_REV { 200 } ;
+
+/**
+ * Converts an angle of the slide into steps of its motor.
+ *
+ * @param degrees Angle in degrees.
+ *
+ * @return Steps, not rounded - the planner rounds the position.
+ */
+constexpr double degreesToSteps( const double degrees ){
+    return degrees * SLIDE_STEPS_PER_REV / 360.0 ;
+}
+
+/* Absolute positions of the cups, in steps of the slide motor. */
 constexpr  etl::array<moveBlock_t , 6> cupsMoves{ 
-    moveBlock_t { RED_CUP_DEGREE_POS  } , 
-    moveBlock_t { ORANGE_CUP_DEGREE_POS  } ,
-    moveBlock_t {  YELLOW_CUP_DEGREE_POS } ,
-    moveBlock_t { PURPLE_CUP_DEGREE_POS } ,
-    moveBlock_t { GREEN_CUP_DEGREE_POS  } , 
-    moveBlock_t { UNKNOWN_CUP_DEGREE_POS } 
+    moveBlock_t { degreesToSteps( RED_CUP_DEGREE_POS ) } , 
+    moveBlock_t { degreesToSteps( ORANGE_CUP_DEGREE_POS ) } ,
+    moveBlock_t { degreesToSteps( YELLOW_CUP_DEGREE_POS ) } ,
+    moveBlock_t { degreesToSteps( PURPLE_CUP_DEGREE_POS ) } ,
+    moveBlock_t { degreesToSteps( GREEN_CUP_DEGREE_POS ) } , 
+    moveBlock_t { degreesToSteps( UNKNOWN_CUP_DEGREE_POS ) } 
 
 };
 
@@ -71,7 +87,8 @@ constexpr size_t cupIdxOf( const etl::string_view color ){
 
 constexpr moveBlock_t flushCandy{ 2 }; 
 constexpr moveBlock_t fetchCandy{ 1 }; 
-constexpr moveBlock_t spinForever{ 0 } ;
+/* Infinite steps: the engine spins until it is stopped ( homing ). */
+constexpr moveBlock_t spinForever{ etl::numeric_limits< double >::infinity() } ;
 
 #define SORTER_ERR_FLAGS_FUNCTION_GENERATOR(X) \
     X(busy,        0) \
@@ -175,6 +192,9 @@ public:
     static constexpr uint32_t DEFAULT_STACK_SIZE { 2048 } ;
     static constexpr uint32_t DEFAULT_PRIORITY   { 4 } ;
 
+    /* Transfer errors of the disks sensor in a row after which sorting stops. */
+    static constexpr uint32_t MAX_CAMERA_FAILURES { 3 } ;
+
     /**
      * Creates the sorter without starting it, see startSorting().
      *
@@ -252,13 +272,13 @@ public:
 
     /**
      * Spins the disks until their sensor signals an input, waiting for it up to 3 times. The
-     * sensor is stopped afterwards, the sorting task starts it again.
+     * engine and the sensor are stopped afterwards, the sorting task starts them again.
      *
      * @return ErrCode::OK, or the peripherals that failed.
      */
     sorterErrFlags homingDisks(){
 
-
+        if ( !disksEngine.start() ) return ErrCode::disksEngine ;
         if ( !disksSensor.listenIT() ) return ErrCode::disksSensor ;  
 
         disksEngine.move( spinForever   ); 
@@ -285,13 +305,13 @@ public:
 
     /**
      * Moves the slide until its sensor signals an input, waiting for it up to 3 times. The sensor
-     * only listens during the homing.
+     * only listens during the homing. The engine is stopped afterwards, its position is then 0.
      *
      * @return ErrCode::OK, or the peripherals that failed.
      */
     sorterErrFlags homingSlide(){
 
-
+        if ( !slideEngine.start() ) return ErrCode::slideEngine ;
         if ( !slidePositionSensor.listenIT()) return ErrCode::slideSensor ;
         slideEngine.move( spinForever ) ;
 
@@ -330,6 +350,33 @@ private:
 
 
     sorterErrFlags status  ; 
+
+    /* Transfer errors of the disks sensor in a row, see MAX_CAMERA_FAILURES. */
+    uint32_t cameraFailures { 0 } ;
+
+    /**
+     * Makes sure the disks sensor receives before a candy.
+     *
+     * - listening: the last candy went fine, the error count starts again.
+     * - stopped: homingDisks() stopped it - start it again.
+     * - failed: a transfer error - drop the bad input and resume. After MAX_CAMERA_FAILURES in a
+     *   row the link is taken as dead.
+     *
+     * @return true if the sensor receives, false if sorting must stop.
+     */
+    bool disksSensorReady(){
+        switch ( disksSensor.status() ){
+            case SensorStatus::listening :
+                cameraFailures = 0 ;
+                return true ;
+            case SensorStatus::stopped :
+                return disksSensor.listenIT() ;
+            case SensorStatus::failed :
+                if ( ++cameraFailures >= MAX_CAMERA_FAILURES ) return false ;
+                return disksSensor.recover() ;
+        }
+        return false ;
+    }
     
 
     /**
@@ -359,10 +406,18 @@ private:
 
         if ( status != ErrCode::OK ) return ;
 
+        /* The homing stopped both engines. */
+        if ( !instance.slideEngine.start() ){
+            status = ErrCode::slideEngine ;
+            return ;
+        }
+        if ( !instance.disksEngine.start() ){
+            status = ErrCode::disksEngine ;
+            return ;
+        }
+
         while ( ! execution.stopRequested() ){
-            /* Before every candy: homingDisks() stops the sensor, and a transfer error pauses it. It
-             * keeps listening after the loop, so its input doesn't pile up unread. */
-            if ( !instance.disksSensor.listenIT() ){
+            if ( !instance.disksSensorReady() ){
                 status = ErrCode::disksSensor ;
                 return ;
             }

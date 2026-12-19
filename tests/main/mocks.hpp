@@ -144,6 +144,8 @@ public:
     static constexpr uint32_t inputDetectedBit { 1u << 0 };
 
     MOCK_METHOD((message_t), getSample, (), (const));   /* hides the one of SensorMOCK */
+    MOCK_METHOD((SensorStatus), status, ());
+    MOCK_METHOD((bool), recover, ());
 
     eventGroup_t& eventGroup() { return group; }
 

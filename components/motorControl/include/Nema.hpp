@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cmath>
 #include "../../../main/ConceptsConfig.hpp" 
 
 
@@ -43,7 +44,12 @@ inline constexpr NemaFromMissionEvent NemaFromMissionEvent::resumeMission     { 
 
 /**
  * Stepper motor engine, see EngineConcept. Connects a Planner, which turns moves into motions,
- * with a Stepper, which makes them. Its own task passes the motions on.
+ * with a Stepper, which makes them. A finite move is passed on in the calling task, which returns
+ * when the last motion is in the stepper's queue. A move of infinite steps ( spin until stop() )
+ * goes through the planner's queue and the engine's own task passes its motions on.
+ *
+ * The engine counts its position in steps: move() is relative, moveTo() and moveToCup() go to an
+ * absolute position. The position where an infinite move is stopped becomes 0 ( homing ).
  *
  * The object must never be copied or moved, because its task holds `this`. Construct it in place
  * ( e.g. etl::optional::emplace ).
@@ -101,63 +107,75 @@ public:
     bool isRunning()const  { return running ;}
 
     /**
-     * Returns the position of the motor. Not implemented yet.
+     * Returns the position of the motor: the steps passed to the stepper since the last homing.
      *
-     * @return Always 0.
+     * @return Position in steps.
      */
-    long position()   { return 0 ;}
+    long position()   { return currentPosition ;}
 
 
     /**
-     * Makes a move, see moveToCup().
+     * Makes a move relative to the current position. Does nothing when the engine isn't running.
      *
-     * @param move Move to make.
-     * @param flags Options of the move.
-     * @param wait Not used yet.
-     */
-    void move( const moveBlock_t &move  ,const  moveInfo_t flags = {}, const int wait = 0  )  { moveToCup(move, flags, wait); }
-
-    /**
-     * Makes a move, see moveToCup().
-     *
-     * @param move Move to make.
-     * @param flags Options of the move.
-     * @param wait Not used yet.
-     */
-    void moveTo( const moveBlock_t &move , const moveInfo_t flags = {}, const int wait = 0   )  { moveToCup(move, flags, wait); }
-
-    /**
-     * Makes a move. Does nothing when the engine isn't running.
-     *
-     * @param move Move to make.
+     * @param move Move to make, `steps` is the distance. Infinite steps spin until stop().
      * @param flags With `enqueue` the move is added to the queue of the planner. Without it the
      *   planner is stopped, the move is calculated at once and the planner is started again.
      * @param wait Not used yet.
      */
-    void moveToCup( const moveBlock_t &move , const moveInfo_t flags = {}, const int wait  = 0   ){
-        /* seperate task that moves from plannner to stepper and seperate task for planner that makes moves
-         * moveToCup  just manages whether instantly make moveo or enqu in normal manner
-         * manages que position motionBlock_t */
-        if ( !running) return ;
+    void move( const moveBlock_t &move  ,const  moveInfo_t flags = {}, const int wait = 0  )  {
+        if ( !running ) return ;
+
+        /* Spinning has no end, it can't be made in the calling task. */
+        if ( std::isinf( move.steps ) ){
+            homing = true ;
+            scurve.enqueue( move ) ;
+            return ;
+        }
 
         if  ( flags.enqueue ){
-
             scurve.enqueue( move ) ;
+            currentPosition += std::lround( move.steps ) ;
+            return ;
         }
-        else{
-            /* TODO (MAYBE) stop engine -> do new steps
-             * rn it is sloppy bcs we only skip Planner queue which is unintuitive imo
-             * so I'd have to have direct engine steering api 49kkkkk */
-            scurve.stop() ;  
-            if constexpr (std::same_as<decltype(scurve.calculateFrequency(move)), motionBlock_t>) {
-                while ( auto motion  = scurve.calculateFrequency( move ) ){
-                    stepper.enqueue( motion ) ; 
-                }
-            } else {
-                scurve.calculateFrequency( move );
+
+        /* The move skips the planner's queue: stop its task, calculate here, start it again. */
+        scurve.stop() ;  
+        if constexpr (std::same_as<decltype(scurve.calculateFrequency(move)), motionBlock_t>) {
+            while ( auto motion  = scurve.calculateFrequency( move ) ){
+                stepper.enqueue( motion ) ; 
+                currentPosition += motion.dir ? -static_cast< long >( motion.steps ) : static_cast< long >( motion.steps ) ;
             }
-            scurve.start();
+        } else {
+            scurve.calculateFrequency( move );
+            currentPosition += std::lround( move.steps ) ;
         }
+        scurve.start();
+    }
+
+    /**
+     * Goes to an absolute position, see move().
+     *
+     * @param move Move to make, `steps` is the target position. Infinite steps spin until stop().
+     * @param flags Options of the move.
+     * @param wait Not used yet.
+     */
+    void moveTo( const moveBlock_t &move , const moveInfo_t flags = {}, const int wait = 0   )  {
+        if ( std::isinf( move.steps ) ) return this->move( move , flags , wait ) ;
+
+        moveBlock_t relative { move } ;
+        relative.steps = move.steps - static_cast< double >( currentPosition ) ;
+        this->move( relative , flags , wait ) ;
+    }
+
+    /**
+     * Goes to the absolute position of a cup, see moveTo().
+     *
+     * @param move Move to make, `steps` is the position of the cup.
+     * @param flags Options of the move.
+     * @param wait Not used yet.
+     */
+    void moveToCup( const moveBlock_t &move , const moveInfo_t flags = {}, const int wait  = 0   ){
+        moveTo( move , flags , wait ) ;
     }
 
 
@@ -172,15 +190,22 @@ public:
 void flush(const uint32_t motionsToFlush = ALL)  {}
 
     /**
-     * Stops the stepper, the planner and the task, waiting until the task finishes.
+     * Stops the task, the stepper and the planner, waiting until the task finishes. After an
+     * infinite move the position where it stopped becomes 0.
      *
      * @return Always true.
      */
     bool stop()  {
+        /* The task first, so it can't pass another motion to the stopped stepper. */
+        task.join() ;
         stepper.stop(); 
         scurve.stop() ;
-        task.join() ;
         running = false ;
+
+        if ( homing ){
+            currentPosition = 0 ;
+            homing = false ;
+        }
         return true ;
     }
 
@@ -202,8 +227,9 @@ void flush(const uint32_t motionsToFlush = ALL)  {}
 private:
 
     /**
-     * Task function: passes motions from the planner to the stepper. Private, so only this class
-     * binds it ( with `this` ) to its own task.
+     * Task function: passes the motions of the planner's queue to the stepper, waiting
+     * RELAY_WAIT_MS when there is none. Private, so only this class binds it ( with `this` ) to
+     * its own task.
      *
      * @param execution Execution's view of the task.
      * @param arg The Nema object.
@@ -213,28 +239,20 @@ private:
         auto& scurve = instance.scurve ; 
         auto& stepper = instance.stepper ; 
 
-
-        
         while ( ! execution.stopRequested() ){
-            
-            auto queueFull =  execution.waitForMissionEvents( Task::fromMissionEvent::plannersQueueFull , 0 ) ;
-
-            if ( queueFull ){
-                if constexpr (requires { scurve.recieve(); }) {
-                    motionBlock_t motion{} ;
-                    for (auto i{0} ; i < Nema::maxBuffor ; ++i){
-                        motion = scurve.recieve() ; 
-                        stepper.enqueue( motion ) ;
-                    }
+            if constexpr (requires { scurve.recieve(); }) {
+                if ( auto motion = scurve.recieve() ){
+                    stepper.enqueue( motion ) ;
+                    continue ;
                 }
-                queueFull = false ;
             }
+            execution.waitMS( RELAY_WAIT_MS ) ;
         }
     }
 
 
     static constexpr uint32_t ALL { 0u };
-    static constexpr uint32_t maxBuffor { 32u } ; 
+    static constexpr uint32_t RELAY_WAIT_MS { 10u } ; 
 
     int8_t stepPin{ 0 } ;
     int8_t dirPin{ 0 } ;
@@ -245,6 +263,9 @@ private:
     Task task ;  
 
     bool running { false } ; 
+
+    long currentPosition { 0 } ;
+    bool homing { false } ;
 
 };
 

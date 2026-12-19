@@ -72,6 +72,23 @@ bool Camera< Uart >::listenIT()
 }
 
 template< class Uart >
+SensorStatus Camera< Uart >::status()
+{
+    switch ( uart.status() ){
+        case Uart::TransferStatus::running : return SensorStatus::listening ;
+        case Uart::TransferStatus::stopped : return SensorStatus::stopped ;
+        case Uart::TransferStatus::failed  : return SensorStatus::failed ;
+    }
+    return SensorStatus::failed ;
+}
+
+template< class Uart >
+bool Camera< Uart >::recover()
+{
+    return uart.recover() ;
+}
+
+template< class Uart >
 bool Camera< Uart >::turnOn()
 {
     return uart.listen() ;
