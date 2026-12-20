@@ -6,6 +6,7 @@ idf_component_register(
         "Nema_test2.cpp"
         "ScurvePlanner_test.cpp"
         "FREERTOSWrapper_test.cpp"
+        "RetryPolicy_test.cpp"
         "../../main/Sorter.hpp"
     INCLUDE_DIRS
 

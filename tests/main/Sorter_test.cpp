@@ -81,9 +81,16 @@ protected:
      * gdzie wszystkie referencje (np. slideEng, disksEng) na pewno są już ustalone. */
     etl::optional< GenericSorter > sorter ;
 
+    /* Kubki co 60° ( 200 kroków / obrót ), jak w esp_app_main.cpp. */
+    static constexpr CupsLayout layout {
+        .stepsPerRevolution = 200 ,
+        .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
+        .unknownDegrees = 300 ,
+    };
+
     SorterTesting() {
         /* Konstrukcja głównego obiektu Sortera w miejscu */
-        sorter.emplace( eventFlags, slideEng, slideSensor, disksEng, disksSensor );
+        sorter.emplace( eventFlags, slideEng, slideSensor, disksEng, disksSensor, layout );
 
         /* Silniki startują przed homingiem i po nim - poza kolejnością testów, chyba że test
          * sprawdza start() wprost. */
@@ -133,7 +140,7 @@ TEST_F( sortSingleCandyTEST , HappyPath){
 
     EXPECT_CALL( disksSensor , getSample() ).Times(1).WillOnce( testing::Return( SignallingSensorMOCK::messageOf( "red\n" ) ) );
 
-    EXPECT_CALL( engMockImpl , moveToCupImpl( cupsMoves[ 0 ] , testing::_, testing::_)).Times(1) ;
+    EXPECT_CALL( engMockImpl , moveToCupImpl( layout.positionOf( "red" ) , testing::_, testing::_)).Times(1) ;
 
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_, testing::_)).Times(1) ;
 
@@ -149,35 +156,47 @@ TEST_F( sortSingleCandyTEST , HappyPath){
 TEST_F( sortSingleCandyTEST , EmptyMessageGoesToUnknownCup ){
     EXPECT_CALL( engMockImpl , moveImpl( testing::_ , testing::_, testing::_)).Times(2);
     EXPECT_CALL( disksSensor , getSample() ).Times(1).WillOnce( testing::Return( SignallingSensorMOCK::message_t{} ) );
-    EXPECT_CALL( engMockImpl , moveToCupImpl( cupsMoves[ UNKNOWN_CUP_IDX ] , testing::_, testing::_)).Times(1) ;
+    EXPECT_CALL( engMockImpl , moveToCupImpl( layout.unknownPosition() , testing::_, testing::_)).Times(1) ;
 
     EXPECT_EQ( sorter->sortSingleCandy() , ErrCode::OK ) ;
 }
 
-/* Wybór kubka po kolorze ( indeks w cupsMoves ). */
-TEST( CupIdxOfTest , EveryColorHasItsOwnCup ){
-    EXPECT_EQ( cupIdxOf( "red" )    , 0u ) ;
-    EXPECT_EQ( cupIdxOf( "orange" ) , 1u ) ;
-    EXPECT_EQ( cupIdxOf( "yellow" ) , 2u ) ;
-    EXPECT_EQ( cupIdxOf( "purple" ) , 3u ) ;
-    EXPECT_EQ( cupIdxOf( "green" )  , 4u ) ;
+/* Układ kubków jak w esp_app_main.cpp ( 200 kroków / obrót , co 60° ). */
+static constexpr CupsLayout testLayout {
+    .stepsPerRevolution = 200 ,
+    .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
+    .unknownDegrees = 300 ,
+};
+
+/* Każdy kolor ma swój kubek: pozycja w krokach silnika, czerwony w pozycji 0. */
+TEST( CupsLayoutTest , EveryColorHasItsOwnCup ){
+    const char *colors[] { "red" , "orange" , "yellow" , "purple" , "green" } ;
+    for ( size_t i { 0 } ; i < CupsLayout::COLOR_CUPS ; ++i )
+        EXPECT_DOUBLE_EQ( testLayout.positionOf( colors[ i ] ).steps , i * 200.0 / 6.0 ) << colors[ i ] ;
 }
 
-/* Kubki co 60°: pozycje w krokach silnika ( 200 kroków / obrót ), czerwony w pozycji 0. */
-TEST( CupsMovesTest , CupsAre60DegreesApart ){
-    for ( size_t i { 0 } ; i < cupsMoves.size() ; ++i )
-        EXPECT_DOUBLE_EQ( cupsMoves[ i ].steps , i * 200.0 / 6.0 ) << "kubek " << i ;
-}
-
-/* Bazowanie kręci bez końca, ruch o 0 kroków to czerwony kubek. */
-TEST( CupsMovesTest , SpinForeverIsInfinite ){
-    EXPECT_TRUE( std::isinf( spinForever.steps ) ) ;
-    EXPECT_FALSE( std::isinf( cupsMoves[ 0 ].steps ) ) ;
-}
-
-TEST( CupIdxOfTest , OtherTextGoesToUnknownCup ){
+/* Inny tekst ( także inna wielkość liter ) trafia do kubka na nieznane kolory. */
+TEST( CupsLayoutTest , OtherTextGoesToUnknownCup ){
+    EXPECT_DOUBLE_EQ( testLayout.unknownPosition().steps , 500.0 / 3.0 ) ;
     for ( const auto color : { "blue" , "Brown " , "unknown" , "" , "re" , "redd" , "Red" , "0" } )
-        EXPECT_EQ( cupIdxOf( color ) , UNKNOWN_CUP_IDX ) << color ;
+        EXPECT_EQ( testLayout.positionOf( color ) , testLayout.unknownPosition() ) << color ;
+}
+
+/* Kroki na obrót skalują pozycje ( np. mikrokroki 1/2 ). */
+TEST( CupsLayoutTest , StepsPerRevolutionScales ){
+    constexpr CupsLayout halfSteps {
+        .stepsPerRevolution = 400 ,
+        .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
+        .unknownDegrees = 300 ,
+    };
+    EXPECT_DOUBLE_EQ( halfSteps.positionOf( "purple" ).steps , 200.0 ) ;
+    EXPECT_DOUBLE_EQ( halfSteps.unknownPosition().steps , 1000.0 / 3.0 ) ;
+}
+
+/* Bazowanie kręci bez końca, kubek w pozycji 0 to zwykły ruch. */
+TEST( CupsLayoutTest , SpinForeverIsInfinite ){
+    EXPECT_TRUE( std::isinf( spinForever.steps ) ) ;
+    EXPECT_FALSE( std::isinf( testLayout.positionOf( "red" ).steps ) ) ;
 }
 
 TEST_F( startSortingTest , HappyPath){
@@ -188,8 +207,8 @@ TEST_F( startSortingTest , HappyPath){
 }
 
 
-/* Homing wyłącza czujnik dysków - przed sortowaniem musi zostać włączony ponownie ( status() ->
- * stopped -> listenIT() ). Oba przebiegi w jednym teście, bo homing wykonuje się tylko raz na cały
+/* Homing wyłącza czujnik dysków - przed każdym cukierkiem listenIT() włącza go ponownie ( gdy
+ * już działa, nic nie zmienia ). Oba przebiegi w jednym teście, bo homing wykonuje się tylko raz na cały
  * program - ten test musi być pierwszym, który uruchamia zadanie. */
 TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     testing::InSequence sq ;
@@ -208,7 +227,7 @@ TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     EXPECT_CALL( disksSensor , stopListeningIT() ).WillOnce( Return( true ) );
 
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
-    EXPECT_CALL( disksSensor , status() ).WillOnce( Return( SensorStatus::stopped ) );
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::transferFailedBit , 0 ) ).WillOnce( Return( false ) );
     EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( disksSensor , getSample() ).WillOnce( Return( SignallingSensorMOCK::messageOf( "green\n" ) ) );
@@ -216,16 +235,17 @@ TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( true ) );
 
-    /* 2. przebieg: bez homingu, czujnik już odbiera; przy drugim cukierku jest zatrzymany i nie
-     * daje się włączyć - sortowanie się kończy */
+    /* 2. przebieg: bez homingu; przy drugim cukierku czujnik nie daje się włączyć - sortowanie
+     * się kończy */
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
-    EXPECT_CALL( disksSensor , status() ).WillOnce( Return( SensorStatus::listening ) );
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::transferFailedBit , 0 ) ).WillOnce( Return( false ) );
+    EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( disksSensor , getSample() ).WillOnce( Return( SignallingSensorMOCK::messageOf( "red\n" ) ) );
     EXPECT_CALL( engMockImpl , moveToCupImpl( _ , _ , _ ) );
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
-    EXPECT_CALL( disksSensor , status() ).WillOnce( Return( SensorStatus::stopped ) );
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::transferFailedBit , 0 ) ).WillOnce( Return( false ) );
     EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( false ) );
 
     runTask() ;
@@ -235,63 +255,32 @@ TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     EXPECT_EQ( sorter->getStatus() , ErrCode::disksSensor ) ;
 }
 
-/* Błędy kamery w pętli sortowania. Homing już był ( poprzedni test ), więc zadanie od razu sortuje. */
-class CameraFailuresTest : public SorterTesting {
-protected:
-    /* Jeden cukierek: sprawdzenie kamery ( `state` ) , ewentualne wznowienie i sortowanie. */
-    void expectCandy( const SensorStatus state , const bool recovered = true ){
-        EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
-        EXPECT_CALL( disksSensor , status() ).WillOnce( Return( state ) );
-        if ( state == SensorStatus::failed )
-            EXPECT_CALL( disksSensor , recover() ).WillOnce( Return( recovered ) );
-        if ( !recovered ) return ;
-        EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
-        EXPECT_CALL( disksSensor , getSample() ).WillOnce( Return( SignallingSensorMOCK::messageOf( "red\n" ) ) );
-        EXPECT_CALL( engMockImpl , moveToCupImpl( _ , _ , _ ) );
-        EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
-    }
-};
+/* Błędy kamery w pętli sortowania: UART sam ponawia i przeinstalowuje sterownik, Sorter widzi
+ * tylko, że się poddał ( transferFailedBit ). Homing już był ( poprzedni test ). */
+using CameraFailuresTest = SorterTesting ;
 
-/* Błąd transmisji: kamera jest wznawiana, a cukierek sortowany normalnie. */
-TEST_F( CameraFailuresTest , failedCameraIsRecovered ){
+/* UART się poddał - sortowanie kończy się przed cukierkiem, nic nie jest sortowane. */
+TEST_F( CameraFailuresTest , gaveUpCameraStopsSorting ){
     testing::InSequence sq ;
-    expectCandy( SensorStatus::failed );
-    EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( true ) );
-
-    runTask() ;
-    EXPECT_EQ( sorter->getStatus() , ErrCode::OK ) ;
-}
-
-/* Wznowienie się nie udało - sortowanie się kończy. */
-TEST_F( CameraFailuresTest , failedRecoveryStopsSorting ){
-    testing::InSequence sq ;
-    expectCandy( SensorStatus::failed , false );
-
-    runTask() ;
-    EXPECT_EQ( sorter->getStatus() , ErrCode::disksSensor ) ;
-}
-
-/* 3 błędy pod rząd: łącze uznane za martwe, trzeci błąd nie jest już wznawiany. */
-TEST_F( CameraFailuresTest , threeFailuresInARowStopSorting ){
-    testing::InSequence sq ;
-    expectCandy( SensorStatus::failed );
-    expectCandy( SensorStatus::failed );
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
-    EXPECT_CALL( disksSensor , status() ).WillOnce( Return( SensorStatus::failed ) );
-    EXPECT_CALL( disksSensor , recover() ).Times( 0 );
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::transferFailedBit , 0 ) ).WillOnce( Return( true ) );
+    EXPECT_CALL( disksSensor , listenIT() ).Times( 0 );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) ).Times( 0 );
 
     runTask() ;
     EXPECT_EQ( sorter->getStatus() , ErrCode::disksSensor ) ;
 }
 
-/* Udany cukierek zeruje licznik: błędy nie pod rząd nie zatrzymują sortowania. */
-TEST_F( CameraFailuresTest , goodCandyResetsFailureCount ){
+/* Kamera działa - cukierek trafia do swojego kubka. */
+TEST_F( CameraFailuresTest , workingCameraSortsCandy ){
     testing::InSequence sq ;
-    expectCandy( SensorStatus::failed );
-    expectCandy( SensorStatus::failed );
-    expectCandy( SensorStatus::listening );
-    expectCandy( SensorStatus::failed );
-    expectCandy( SensorStatus::failed );
+    EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
+    EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::transferFailedBit , 0 ) ).WillOnce( Return( false ) );
+    EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
+    EXPECT_CALL( disksSensor , getSample() ).WillOnce( Return( SignallingSensorMOCK::messageOf( "yellow\n" ) ) );
+    EXPECT_CALL( engMockImpl , moveToCupImpl( layout.positionOf( "yellow" ) , _ , _ ) );
+    EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( true ) );
 
     runTask() ;

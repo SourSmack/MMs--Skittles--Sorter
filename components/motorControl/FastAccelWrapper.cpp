@@ -12,7 +12,7 @@ etl::optional< FastAccelWrapper >  FastAccelWrapper::create( uint16_t step , uin
         engine.init() ;
         initialized = true;
     }
-    tmp.handle = engine.stepperConnectToPin( step , DRIVER_I2S_DIRECT) ;
+    tmp.handle = engine.stepperConnectToPin( step , DRIVER_MCPWM_PCNT ) ;
     if ( !tmp.handle ) return etl::nullopt ; 
     tmp.handle->setDirectionPin( dir );
     tmp.handle->setAutoEnable( true ) ;

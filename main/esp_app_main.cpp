@@ -25,6 +25,13 @@
 #define EMITTER_PIN GPIO_NUM_14
 */
 
+/* Cups 60° apart, angles from the slide position after homing ( pointing at red ). */
+constexpr CupsLayout cupsLayout {
+    .stepsPerRevolution = 200 ,      /* JK42HS34-0404: 1.8° , full step , no gear */
+    .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
+    .unknownDegrees = 300 ,
+};
+
 #define UART0_TX GPIO_NUM_1
 #define UART0_RX GPIO_NUM_3
 
@@ -89,10 +96,36 @@ struct UserHardwareConfiguration
  */
 bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional< genericSorter > &sorter );
 
+/* TEMPORARY hardware test: 1 = only spins the slide engine forever ( FastAccelStepper's own
+ * ramp, no planner / Nema / Sorter ), 0 = normal sorter. Remove after the test. */
+#define MOTOR_TEST 1
+
+#if MOTOR_TEST
+static void motorTest()
+{
+    static FastAccelStepperEngine engine {};
+    engine.init();
+    FastAccelStepper *stepper = engine.stepperConnectToPin( BOT_STEP_PIN, DRIVER_MCPWM_PCNT );
+    if ( !stepper ){
+        ESP_LOGE("MOTOR_TEST", "stepperConnectToPin failed");
+        while ( true ) vTaskDelay( pdMS_TO_TICKS(1000) );
+    }
+    stepper->setDirectionPin( BOT_DIR_PIN );
+    stepper->setSpeedInHz( 100 );       /* 100 full steps/s = 0.5 rev/s */
+    stepper->setAcceleration( 200 );
+    stepper->runForward();
+    ESP_LOGI("MOTOR_TEST", "slide engine running forward: step %d dir %d", BOT_STEP_PIN, BOT_DIR_PIN);
+    while ( true ) vTaskDelay( pdMS_TO_TICKS(1000) );
+}
+#endif
+
 extern "C" void app_main(void)
 {
-    UserHardwareConfiguration peripherals;
-    etl::optional< genericSorter > opt_sorter;
+#if MOTOR_TEST
+    motorTest();
+#endif
+    static UserHardwareConfiguration peripherals;
+    static etl::optional< genericSorter > opt_sorter;
 
     if ( !peripheralsCreation( peripherals , opt_sorter ) ){
         ESP_LOGE("CONFIG", "Peripherals configuration accured error");
@@ -167,7 +200,7 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
 
     disksEngine.emplace( TOP_STEP_PIN, TOP_DIR_PIN, *disksPlanner, *disksStepper );
 
-    sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor );
+    sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor, cupsLayout );
 
     return true;
 }

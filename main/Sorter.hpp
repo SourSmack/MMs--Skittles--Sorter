@@ -15,6 +15,7 @@
 
 
 #include "ConceptsConfig.hpp"
+#include "Cups.hpp"
 
 //#define DRIVER_I2S_DIRECT FasDriver::I2S_DIRECT
 
@@ -31,59 +32,8 @@
 #define NEMA_FREQ 1000000 
 #define u32 uint32_t 
 
-/* Positions of the cups, 60° apart. The slide points at the red cup after homing. */
-#define RED_CUP_DEGREE_POS 0 
-#define ORANGE_CUP_DEGREE_POS 60 
-#define YELLOW_CUP_DEGREE_POS 120 
-#define PURPLE_CUP_DEGREE_POS 180 
-#define GREEN_CUP_DEGREE_POS 240 
-#define UNKNOWN_CUP_DEGREE_POS 300 
-
 #define makeIsr  true 
 #define enqueMove true 
-
-/* Full steps per revolution of the slide motor ( 1.8° , no gear ). */
-inline constexpr double SLIDE_STEPS_PER_REV { 200 } ;
-
-/**
- * Converts an angle of the slide into steps of its motor.
- *
- * @param degrees Angle in degrees.
- *
- * @return Steps, not rounded - the planner rounds the position.
- */
-constexpr double degreesToSteps( const double degrees ){
-    return degrees * SLIDE_STEPS_PER_REV / 360.0 ;
-}
-
-/* Absolute positions of the cups, in steps of the slide motor. */
-constexpr  etl::array<moveBlock_t , 6> cupsMoves{ 
-    moveBlock_t { degreesToSteps( RED_CUP_DEGREE_POS ) } , 
-    moveBlock_t { degreesToSteps( ORANGE_CUP_DEGREE_POS ) } ,
-    moveBlock_t { degreesToSteps( YELLOW_CUP_DEGREE_POS ) } ,
-    moveBlock_t { degreesToSteps( PURPLE_CUP_DEGREE_POS ) } ,
-    moveBlock_t { degreesToSteps( GREEN_CUP_DEGREE_POS ) } , 
-    moveBlock_t { degreesToSteps( UNKNOWN_CUP_DEGREE_POS ) } 
-
-};
-
-inline constexpr auto UNKNOWN_CUP_IDX = cupsMoves.size() - 1 ;
-
-/* Names of the colours sent by the camera, in the order of cupsMoves ( without the unknown one ). */
-inline constexpr etl::array< etl::string_view , UNKNOWN_CUP_IDX > cupsColors{ "red" , "orange" , "yellow" , "purple" , "green" } ;
-
-/**
- * Finds the cup for a colour.
- *
- * @param color Name of the colour. It must match exactly, including the letter case.
- *
- * @return Index in cupsMoves, UNKNOWN_CUP_IDX for a colour without its own cup.
- */
-constexpr size_t cupIdxOf( const etl::string_view color ){
-    for ( size_t i{0} ; i < cupsColors.size() ; ++i )
-        if ( cupsColors[ i ] == color ) return i ;
-    return UNKNOWN_CUP_IDX ;
-}
 
 constexpr moveBlock_t flushCandy{ 2 }; 
 constexpr moveBlock_t fetchCandy{ 1 }; 
@@ -165,7 +115,8 @@ struct UserHardwareConfiguration ;
  * Example usage:
  * @code{c}
  * etl::optional< genericSorter > sorter ;
- * sorter.emplace( eventFlags , slideEngine , slideSensor , disksEngine , disksSensor ) ;
+ * constexpr CupsLayout cupsLayout { .stepsPerRevolution = 200 , .cups = {{ { "red" , 0 } , ... }} , .unknownDegrees = 300 } ;
+ * sorter.emplace( eventFlags , slideEngine , slideSensor , disksEngine , disksSensor , cupsLayout ) ;
  *
  * sorter->startSorting() ;
  * if ( sorter->getStatus() ) sorter->stopSorting() ;
@@ -192,9 +143,6 @@ public:
     static constexpr uint32_t DEFAULT_STACK_SIZE { 2048 } ;
     static constexpr uint32_t DEFAULT_PRIORITY   { 4 } ;
 
-    /* Transfer errors of the disks sensor in a row after which sorting stops. */
-    static constexpr uint32_t MAX_CAMERA_FAILURES { 3 } ;
-
     /**
      * Creates the sorter without starting it, see startSorting().
      *
@@ -203,6 +151,7 @@ public:
      * @param p_slidePositionSensor Sensor of the slide position.
      * @param p_disksEngine Engine of the disks.
      * @param p_colorSensor Color sensor of the disks.
+     * @param p_cups Layout of the cups, copied.
      * @param stackSize Stack size of the task.
      * @param priority Priority of the task.
      */
@@ -211,13 +160,15 @@ public:
             SlideSensorType &p_slidePositionSensor , 
             DisksEngineType &p_disksEngine , 
             DisksSensorType &p_colorSensor ,
+            const CupsLayout &p_cups ,
             uint32_t stackSize = DEFAULT_STACK_SIZE ,
             uint32_t priority  = DEFAULT_PRIORITY ) : eventGroup( p_eventGroup ) , 
                                                 sortingTask( &Sorter::_sortingFunction , this , stackSize , priority ) , 
                                                 slideEngine( p_slideEngine ) , 
                                                 slidePositionSensor( p_slidePositionSensor) , 
                                                 disksEngine( p_disksEngine ) ,
-                                                disksSensor( p_colorSensor )
+                                                disksSensor( p_colorSensor ) ,
+                                                cups( p_cups )
                                                 {} 
 
     /* The owned task holds `this` - the object must never be copied or moved.
@@ -264,7 +215,7 @@ public:
         const auto message = disksSensor.getSample() ;
         const etl::string_view color{ message.value().text , message.writtenBytes() } ;
 
-        slideEngine.moveToCup( cupsMoves[ cupIdxOf( color ) ] ) ; 
+        slideEngine.moveToCup( cups.positionOf( color ) ) ; 
         disksEngine.move( flushCandy  );
 
         return ErrCode::OK ;
@@ -345,38 +296,15 @@ private:
     SlideSensorType &slidePositionSensor;
 
     DisksEngineType &disksEngine;
-    DisksSensorType &disksSensor ; 
+    DisksSensorType &disksSensor ;
+
+    /* own copy - the layout is a small DTO */
+    const CupsLayout cups ; 
     
 
 
     sorterErrFlags status  ; 
 
-    /* Transfer errors of the disks sensor in a row, see MAX_CAMERA_FAILURES. */
-    uint32_t cameraFailures { 0 } ;
-
-    /**
-     * Makes sure the disks sensor receives before a candy.
-     *
-     * - listening: the last candy went fine, the error count starts again.
-     * - stopped: homingDisks() stopped it - start it again.
-     * - failed: a transfer error - drop the bad input and resume. After MAX_CAMERA_FAILURES in a
-     *   row the link is taken as dead.
-     *
-     * @return true if the sensor receives, false if sorting must stop.
-     */
-    bool disksSensorReady(){
-        switch ( disksSensor.status() ){
-            case SensorStatus::listening :
-                cameraFailures = 0 ;
-                return true ;
-            case SensorStatus::stopped :
-                return disksSensor.listenIT() ;
-            case SensorStatus::failed :
-                if ( ++cameraFailures >= MAX_CAMERA_FAILURES ) return false ;
-                return disksSensor.recover() ;
-        }
-        return false ;
-    }
     
 
     /**
@@ -417,7 +345,13 @@ private:
         }
 
         while ( ! execution.stopRequested() ){
-            if ( !instance.disksSensorReady() ){
+            /* The sensor retries and reinstalls by itself - this bit means it gave up. */
+            if ( instance.disksSensor.eventGroup().waitBits( DisksSensorType::transferFailedBit , 0 ) ){
+                status = ErrCode::disksSensor ;
+                return ;
+            }
+            /* Starts the sensor after homingDisks() stopped it, does nothing when it runs. */
+            if ( !instance.disksSensor.listenIT() ){
                 status = ErrCode::disksSensor ;
                 return ;
             }

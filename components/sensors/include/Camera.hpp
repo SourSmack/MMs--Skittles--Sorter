@@ -6,7 +6,6 @@
 #include "etl/utility.h"
 #include "Message.hpp"
 #include "BitMaskOperations.hpp"
-#include "../../../main/ConceptsConfig.hpp"     /* SensorStatus */
 
 #define CAMERA_WORD_SIZE  32
 
@@ -62,6 +61,12 @@ public:
      */
     static constexpr uint32_t inputDetectedBit { Uart::fromExecutionEvent::inputDetected.bits } ;
 
+    /**
+     * Set in eventGroup() when Uart gave up after all its retries and the reinstall, see
+     * listenIT(). recover() restarts it.
+     */
+    static constexpr uint32_t transferFailedBit { Uart::fromExecutionEvent::transferExhaustion.bits } ;
+
 private:
     /* mutable: getSample() is const (SensorConcept), reading the newest message doesn't change the sensor. */
     mutable Uart uart ;
@@ -95,25 +100,21 @@ public:
     bool stopListeningIT();
 
     /**
-     * Starts receiving. When Uart already listens the call changes nothing. After a transfer
-     * error use recover(), see status().
+     * Starts receiving. When Uart already listens the call changes nothing.
+     *
+     * Uart handles transfer errors by itself: it retries 3 times, then reinstalls the UART for a
+     * last try. Only when that fails too it sets `transferFailedBit` in eventGroup() and stops
+     * receiving until recover().
      *
      * @return true if Uart is listening.
      */
     bool listenIT();
 
     /**
-     * Returns whether the camera receives.
+     * Restarts receiving after Uart gave up ( `transferFailedBit` ), dropping the bad input.
      *
-     * @return SensorStatus::failed after a transfer error until recover(), SensorStatus::stopped
-     *   when Uart doesn't listen ( listenIT() starts it ), SensorStatus::listening otherwise.
-     */
-    SensorStatus status();
-
-    /**
-     * Resumes receiving after a transfer error, dropping the bad input.
-     *
-     * @return true if Uart receives again ( or didn't fail ), false if it couldn't be resumed.
+     * @return true if Uart receives again ( or isn't running - listenIT() starts it ), false if it
+     *   couldn't be resumed.
      */
     bool recover();
 
