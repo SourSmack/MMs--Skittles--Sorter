@@ -16,5 +16,6 @@ else()
         REQUIRES
             external
             gin66__FastAccelStepper
+            esp_driver_gpio
     )
 endif()

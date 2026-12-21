@@ -9,31 +9,14 @@
 #include "Camera.hpp"
 #include "SynchEsp.hpp"
 #include "esp_log.h"
-
-/* Disks engine ( top ). */
-#define TOP_STEP_PIN GPIO_NUM_14
-#define TOP_DIR_PIN GPIO_NUM_27
-
-/* Slide engine ( bottom , cups ). GPIO12 is a strapping pin: if the ESP doesn't boot with the
- * driver powered, its DIR input pulls the pin high. */
-#define BOT_STEP_PIN GPIO_NUM_13
-#define BOT_DIR_PIN GPIO_NUM_12
-
-/* The transoptor isn't connected yet - TransoptorStub stands in for it, see SlideSensorType.
- * Its pins must not be 14 / 27 ( disks engine ).
-#define PHOTO_PIN GPIO_NUM_27
-#define EMITTER_PIN GPIO_NUM_14
-*/
+#include "HardwareConfig.hpp"
 
 /* Cups 60° apart, angles from the slide position after homing ( pointing at red ). */
 constexpr CupsLayout cupsLayout {
-    .stepsPerRevolution = 200 ,      /* JK42HS34-0404: 1.8° , full step , no gear */
+    .stepsPerRevolution = Hardware::STEPS_PER_REV ,
     .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
     .unknownDegrees = 300 ,
 };
-
-#define UART0_TX GPIO_NUM_1
-#define UART0_RX GPIO_NUM_3
 
 //using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
 using SlideSensorType = TransoptorStub;
@@ -96,26 +79,49 @@ struct UserHardwareConfiguration
  */
 bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional< genericSorter > &sorter );
 
-/* TEMPORARY hardware test: 1 = only spins the slide engine forever ( FastAccelStepper's own
+/* TEMPORARY hardware test: 1 = only turns the top engine 200 pulses at a time ( FastAccelStepper's own
  * ramp, no planner / Nema / Sorter ), 0 = normal sorter. Remove after the test. */
 #define MOTOR_TEST 1
 
 #if MOTOR_TEST
+/* Endless run at full step. Low speed = most torque ( a stepper's torque drops as speed rises ). */
+static constexpr uint32_t TEST_SPEED { 100 };          /* pulses/s - one turn takes about 2 s */
+static constexpr uint32_t TEST_ACCELERATION { 150 };   /* pulses/s² */
+static constexpr uint32_t LOG_PERIOD_MS { 1000 };
+
+/* Connects one engine straight through FastAccelStepper ( no planner / Nema / Sorter ). */
+static FastAccelStepper *connectEngine( FastAccelStepperEngine &engine, Hardware::StepperPins pins )
+{
+    /* A floating step pin can crash FastAccelStepper's init ( see FastAccelWrapper.cpp ). */
+    gpio_reset_pin( pins.step );
+    gpio_set_direction( pins.step , GPIO_MODE_OUTPUT );
+    gpio_set_level( pins.step , 0 );
+    FastAccelStepper *stepper = engine.stepperConnectToPin( pins.step, Hardware::STEP_GENERATOR );
+    if ( !stepper ){
+        ESP_LOGE("MOTOR_TEST", "stepperConnectToPin( %d ) failed", pins.step);
+        return nullptr;
+    }
+    stepper->setDirectionPin( pins.dir );
+    stepper->setSpeedInHz( TEST_SPEED );
+    stepper->setAcceleration( TEST_ACCELERATION );
+    return stepper;
+}
+
+/* Runs the disks engine ( top ) forward without end, logs the position once per LOG_PERIOD_MS. */
 static void motorTest()
 {
     static FastAccelStepperEngine engine {};
     engine.init();
-    FastAccelStepper *stepper = engine.stepperConnectToPin( BOT_STEP_PIN, DRIVER_MCPWM_PCNT );
-    if ( !stepper ){
-        ESP_LOGE("MOTOR_TEST", "stepperConnectToPin failed");
-        while ( true ) vTaskDelay( pdMS_TO_TICKS(1000) );
-    }
-    stepper->setDirectionPin( BOT_DIR_PIN );
-    stepper->setSpeedInHz( 100 );       /* 100 full steps/s = 0.5 rev/s */
-    stepper->setAcceleration( 200 );
+    FastAccelStepper *stepper = connectEngine( engine, Hardware::DISKS_ENGINE );
+    if ( !stepper ) while ( true ) vTaskDelay( pdMS_TO_TICKS(1000) );
+
     stepper->runForward();
-    ESP_LOGI("MOTOR_TEST", "slide engine running forward: step %d dir %d", BOT_STEP_PIN, BOT_DIR_PIN);
-    while ( true ) vTaskDelay( pdMS_TO_TICKS(1000) );
+    while ( true ){
+        vTaskDelay( pdMS_TO_TICKS(LOG_PERIOD_MS) );
+        ESP_LOGI("MOTOR_TEST", "top ( step %d dir %d ) running: %ld pulses in total",
+                 Hardware::DISKS_ENGINE.step, Hardware::DISKS_ENGINE.dir,
+                 static_cast<long>(stepper->getCurrentPosition()));
+    }
 }
 #endif
 
@@ -167,38 +173,31 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
     eventFlags.emplace();
 
     /* Transoptor: the interrupt holds the address of the sensor and the sensor owns its event group -
-     * construct it in place ( slideSensor.emplace( PHOTO_PIN, EMITTER_PIN ) ). The emitter must be
-     * on: the sensor signals a blocked beam. */
+     * construct it in place ( slideSensor.emplace( Hardware::SLIDE_PHOTO_PIN,
+     * Hardware::SLIDE_EMITTER_PIN ) ). The emitter must be on: the sensor signals a blocked beam. */
     slideSensor.emplace();
     if ( !slideSensor->turnOn() )
         return false;
 
-    if ( slideStepper = StepperType::create( BOT_STEP_PIN, BOT_DIR_PIN );
+    if ( slideStepper = StepperType::create( Hardware::SLIDE_ENGINE.step, Hardware::SLIDE_ENGINE.dir, Hardware::STEP_GENERATOR );
          slideStepper == etl::nullopt )
         return false;
 
     /* Objects owning a task are non-movable (the task holds `this`) - construct them in place. */
     slidePlanner.emplace();
 
-    slideEngine.emplace( BOT_STEP_PIN, BOT_DIR_PIN, *slidePlanner, *slideStepper );
+    slideEngine.emplace( Hardware::SLIDE_ENGINE.step, Hardware::SLIDE_ENGINE.dir, *slidePlanner, *slideStepper );
 
     /* Camera owns its EspUart (and its task) - construct in place , the arguments go to EspUart. */
-    uart_config_t cameraUartCfg {};
-    cameraUartCfg.baud_rate  = 115200;
-    cameraUartCfg.data_bits  = UART_DATA_8_BITS;
-    cameraUartCfg.parity     = UART_PARITY_DISABLE;
-    cameraUartCfg.stop_bits  = UART_STOP_BITS_1;
-    cameraUartCfg.flow_ctrl  = UART_HW_FLOWCTRL_DISABLE;
-    cameraUartCfg.source_clk = UART_SCLK_DEFAULT;
-    disksSensor.emplace( cameraUartCfg, UART_NUM_1, UART0_RX, UART0_TX );
+    disksSensor.emplace( Hardware::cameraUartConfig(), Hardware::CAMERA_UART, Hardware::CAMERA_RX, Hardware::CAMERA_TX );
 
-    if ( disksStepper = StepperType::create( TOP_STEP_PIN, TOP_DIR_PIN );
+    if ( disksStepper = StepperType::create( Hardware::DISKS_ENGINE.step, Hardware::DISKS_ENGINE.dir, Hardware::STEP_GENERATOR );
          disksStepper == etl::nullopt )
         return false;
 
     disksPlanner.emplace();
 
-    disksEngine.emplace( TOP_STEP_PIN, TOP_DIR_PIN, *disksPlanner, *disksStepper );
+    disksEngine.emplace( Hardware::DISKS_ENGINE.step, Hardware::DISKS_ENGINE.dir, *disksPlanner, *disksStepper );
 
     sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor, cupsLayout );
 

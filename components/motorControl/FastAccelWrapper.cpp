@@ -1,9 +1,19 @@
 #include "FastAccelWrapper.hpp"
 #include "esp_log.h"
+#include "driver/gpio.h"
 
 static const char *TAG = "FastAccelWrapper";
 
-etl::optional< FastAccelWrapper >  FastAccelWrapper::create( uint16_t step , uint16_t dir ){
+/* FastAccelStepper counts the pulses on the step pin ( PCNT ) and enables that interrupt before its
+ * timer is set up - a stray edge on a floating pin in that moment crashes it ( NULL in init_stop ).
+ * The pin is driven low before connecting, the library takes it over afterwards. */
+static void holdStepPinLow( gpio_num_t pin ){
+    gpio_reset_pin( pin );
+    gpio_set_direction( pin , GPIO_MODE_OUTPUT );
+    gpio_set_level( pin , 0 );
+}
+
+etl::optional< FastAccelWrapper >  FastAccelWrapper::create( uint16_t step , uint16_t dir , FasDriver generator ){
     FastAccelWrapper tmp{step , dir};
 
     static FastAccelStepperEngine engine {}  ;
@@ -12,7 +22,8 @@ etl::optional< FastAccelWrapper >  FastAccelWrapper::create( uint16_t step , uin
         engine.init() ;
         initialized = true;
     }
-    tmp.handle = engine.stepperConnectToPin( step , DRIVER_MCPWM_PCNT ) ;
+    holdStepPinLow( static_cast< gpio_num_t >( step ) );
+    tmp.handle = engine.stepperConnectToPin( step , generator ) ;
     if ( !tmp.handle ) return etl::nullopt ; 
     tmp.handle->setDirectionPin( dir );
     tmp.handle->setAutoEnable( true ) ;

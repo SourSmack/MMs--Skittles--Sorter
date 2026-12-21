@@ -43,10 +43,12 @@ public:
      *
      * @param step Step pin.
      * @param dir Direction pin.
+     * @param generator FastAccelStepper's pulse generator ( DRIVER_MCPWM_PCNT , DRIVER_RMT ... ).
      *
      * @return The stepper, or etl::nullopt if the engine couldn't connect it.
      */
-    static  etl::optional< FastAccelWrapper >  create( uint16_t step , uint16_t dir );
+    static  etl::optional< FastAccelWrapper >  create( uint16_t step , uint16_t dir ,
+                                                        FasDriver generator = DRIVER_MCPWM_PCNT );
 
     /**
      * Adds a motion to the hardware queue. Blocks while the queue is full, trying again every
