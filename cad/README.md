@@ -81,28 +81,28 @@ Times and weights are PrusaSlicer estimates for all copies of a part.
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| 1 | <a href="1_Mechanism/Base_plate_x1.stl"><img src="images/Base_plate.webp" width="110" alt="Base plate"></a> | [Base plate](1_Mechanism/Base_plate_x1.stl) | 1 | – | 5h 21m | 96.6 g | 189 × 189 × 7 |
-| 2 | <a href="1_Mechanism/Post_A_x1_BRIM.stl"><img src="images/Post_A.webp" width="110" alt="Post A"></a> | [Post A](1_Mechanism/Post_A_x1_BRIM.stl) | 1 | brim 5 mm | 1h 44m | 19.1 g | 25 × 29 × 166 |
-| 3 | <a href="1_Mechanism/Post_B_x1_BRIM.stl"><img src="images/Post_B.webp" width="110" alt="Post B"></a> | [Post B](1_Mechanism/Post_B_x1_BRIM.stl) | 1 | brim 5 mm | 1h 44m | 19.1 g | 25 × 29 × 166 |
-| 4 | <a href="1_Mechanism/Post_C_cable_holes_x1_BRIM.stl"><img src="images/Post_C_cable_holes.webp" width="110" alt="Post C cable holes"></a> | [Post C cable holes](1_Mechanism/Post_C_cable_holes_x1_BRIM.stl) | 1 | brim 5 mm | 2h 26m | 22.8 g | 29 × 25 × 166 |
-| 5 | <a href="1_Mechanism/Lower_motor_mount_x1.stl"><img src="images/Lower_motor_mount.webp" width="110" alt="Lower motor mount"></a> | [Lower motor mount](1_Mechanism/Lower_motor_mount_x1.stl) | 1 | – | 1h 40m | 24.9 g | 92 × 91 × 28 |
-| 6 | <a href="1_Mechanism/Coupler_cap_x1.stl"><img src="images/Coupler_cap.webp" width="110" alt="Coupler cap"></a> | [Coupler cap](1_Mechanism/Coupler_cap_x1.stl) | 1 | – | 56m | 7.5 g | 31 × 31 × 29 |
-| 7 | <a href="1_Mechanism/Carousel_plate_x1.stl"><img src="images/Carousel_plate.webp" width="110" alt="Carousel plate"></a> | [Carousel plate](1_Mechanism/Carousel_plate_x1.stl) | 1 | – | 2h 29m | 43.7 g | 134 × 134 × 7 |
-| 8 | <a href="1_Mechanism/Sensor_flag_x1.stl"><img src="images/Sensor_flag.webp" width="110" alt="Sensor flag"></a> | [Sensor flag](1_Mechanism/Sensor_flag_x1.stl) | 1 | – | 3m | 0.2 g | 10 × 5 × 12 |
-| 9 | <a href="1_Mechanism/Cup_x6.stl"><img src="images/Cup.webp" width="110" alt="Cup"></a> | [Cup](1_Mechanism/Cup_x6.stl) | 6 | – | 4h 06m | 65.8 g | 46 × 46 × 40 |
-| 10 | <a href="1_Mechanism/Outlet_chute_x1_BRIM.stl"><img src="images/Outlet_chute.webp" width="110" alt="Outlet chute"></a> | [Outlet chute](1_Mechanism/Outlet_chute_x1_BRIM.stl) | 1 | brim 5 mm | 30m | 5.7 g | 28 × 47 × 21 |
-| 11 | <a href="1_Mechanism/Main_holder_x1_SUPPORTS.stl"><img src="images/Main_holder.webp" width="110" alt="Main holder"></a> | [Main holder](1_Mechanism/Main_holder_x1_SUPPORTS.stl) | 1 | supports | 2h 50m | 41.7 g | 165 × 154 × 47 |
-| 12 | <a href="1_Mechanism/Lower_disc_x1.stl"><img src="images/Lower_disc.webp" width="110" alt="Lower disc"></a> | [Lower disc](1_Mechanism/Lower_disc_x1.stl) | 1 | – | 1h 35m | 25.3 g | 140 × 140 × 3 |
-| 13 | <a href="1_Mechanism/Upper_disc_x1.stl"><img src="images/Upper_disc.webp" width="110" alt="Upper disc"></a> | [Upper disc](1_Mechanism/Upper_disc_x1.stl) | 1 | – | 3h 53m | 61 g | 139 × 139 × 16 |
-| 14 | <a href="1_Mechanism/Ring_x1.stl"><img src="images/Ring.webp" width="110" alt="Ring"></a> | [Ring](1_Mechanism/Ring_x1.stl) | 1 | – | 1h 13m | 19.6 g | 149 × 148 × 7 |
-| 15 | <a href="1_Mechanism/Funnel_x1_SUPPORTS.stl"><img src="images/Funnel.webp" width="110" alt="Funnel"></a> | [Funnel](1_Mechanism/Funnel_x1_SUPPORTS.stl) | 1 | supports | 8h 44m | 150.7 g | 189 × 189 × 70 |
+| 1 | <a href="1_Mechanism/Base_plate_x1.stl"><img src="images/Base_plate.webp" width="110" alt="Base plate"></a> | [Base plate](1_Mechanism/Base_plate_x1.stl) | 1 | – | 5&nbsp;h&nbsp;21&nbsp;min | 96.6&nbsp;g | 189&nbsp;×&nbsp;189&nbsp;×&nbsp;7 |
+| 2 | <a href="1_Mechanism/Post_A_x1_BRIM.stl"><img src="images/Post_A.webp" width="110" alt="Post A"></a> | [Post A](1_Mechanism/Post_A_x1_BRIM.stl) | 1 | brim&nbsp;5&nbsp;mm | 1&nbsp;h&nbsp;44&nbsp;min | 19.1&nbsp;g | 25&nbsp;×&nbsp;29&nbsp;×&nbsp;166 |
+| 3 | <a href="1_Mechanism/Post_B_x1_BRIM.stl"><img src="images/Post_B.webp" width="110" alt="Post B"></a> | [Post B](1_Mechanism/Post_B_x1_BRIM.stl) | 1 | brim&nbsp;5&nbsp;mm | 1&nbsp;h&nbsp;44&nbsp;min | 19.1&nbsp;g | 25&nbsp;×&nbsp;29&nbsp;×&nbsp;166 |
+| 4 | <a href="1_Mechanism/Post_C_cable_holes_x1_BRIM.stl"><img src="images/Post_C_cable_holes.webp" width="110" alt="Post C cable holes"></a> | [Post C cable holes](1_Mechanism/Post_C_cable_holes_x1_BRIM.stl) | 1 | brim&nbsp;5&nbsp;mm | 2&nbsp;h&nbsp;26&nbsp;min | 22.8&nbsp;g | 29&nbsp;×&nbsp;25&nbsp;×&nbsp;166 |
+| 5 | <a href="1_Mechanism/Lower_motor_mount_x1.stl"><img src="images/Lower_motor_mount.webp" width="110" alt="Lower motor mount"></a> | [Lower motor mount](1_Mechanism/Lower_motor_mount_x1.stl) | 1 | – | 1&nbsp;h&nbsp;40&nbsp;min | 24.9&nbsp;g | 92&nbsp;×&nbsp;91&nbsp;×&nbsp;28 |
+| 6 | <a href="1_Mechanism/Coupler_cap_x1.stl"><img src="images/Coupler_cap.webp" width="110" alt="Coupler cap"></a> | [Coupler cap](1_Mechanism/Coupler_cap_x1.stl) | 1 | – | 56&nbsp;min | 7.5&nbsp;g | 31&nbsp;×&nbsp;31&nbsp;×&nbsp;29 |
+| 7 | <a href="1_Mechanism/Carousel_plate_x1.stl"><img src="images/Carousel_plate.webp" width="110" alt="Carousel plate"></a> | [Carousel plate](1_Mechanism/Carousel_plate_x1.stl) | 1 | – | 2&nbsp;h&nbsp;29&nbsp;min | 43.7&nbsp;g | 134&nbsp;×&nbsp;134&nbsp;×&nbsp;7 |
+| 8 | <a href="1_Mechanism/Sensor_flag_x1.stl"><img src="images/Sensor_flag.webp" width="110" alt="Sensor flag"></a> | [Sensor flag](1_Mechanism/Sensor_flag_x1.stl) | 1 | – | 3&nbsp;min | 0.2&nbsp;g | 10&nbsp;×&nbsp;5&nbsp;×&nbsp;12 |
+| 9 | <a href="1_Mechanism/Cup_x6.stl"><img src="images/Cup.webp" width="110" alt="Cup"></a> | [Cup](1_Mechanism/Cup_x6.stl) | 6 | – | 4&nbsp;h&nbsp;06&nbsp;min | 65.8&nbsp;g | 46&nbsp;×&nbsp;46&nbsp;×&nbsp;40 |
+| 10 | <a href="1_Mechanism/Outlet_chute_x1_BRIM.stl"><img src="images/Outlet_chute.webp" width="110" alt="Outlet chute"></a> | [Outlet chute](1_Mechanism/Outlet_chute_x1_BRIM.stl) | 1 | brim&nbsp;5&nbsp;mm | 30&nbsp;min | 5.7&nbsp;g | 28&nbsp;×&nbsp;47&nbsp;×&nbsp;21 |
+| 11 | <a href="1_Mechanism/Main_holder_x1_SUPPORTS.stl"><img src="images/Main_holder.webp" width="110" alt="Main holder"></a> | [Main holder](1_Mechanism/Main_holder_x1_SUPPORTS.stl) | 1 | supports | 2&nbsp;h&nbsp;50&nbsp;min | 41.7&nbsp;g | 165&nbsp;×&nbsp;154&nbsp;×&nbsp;47 |
+| 12 | <a href="1_Mechanism/Lower_disc_x1.stl"><img src="images/Lower_disc.webp" width="110" alt="Lower disc"></a> | [Lower disc](1_Mechanism/Lower_disc_x1.stl) | 1 | – | 1&nbsp;h&nbsp;35&nbsp;min | 25.3&nbsp;g | 140&nbsp;×&nbsp;140&nbsp;×&nbsp;3 |
+| 13 | <a href="1_Mechanism/Upper_disc_x1.stl"><img src="images/Upper_disc.webp" width="110" alt="Upper disc"></a> | [Upper disc](1_Mechanism/Upper_disc_x1.stl) | 1 | – | 3&nbsp;h&nbsp;53&nbsp;min | 61&nbsp;g | 139&nbsp;×&nbsp;139&nbsp;×&nbsp;16 |
+| 14 | <a href="1_Mechanism/Ring_x1.stl"><img src="images/Ring.webp" width="110" alt="Ring"></a> | [Ring](1_Mechanism/Ring_x1.stl) | 1 | – | 1&nbsp;h&nbsp;13&nbsp;min | 19.6&nbsp;g | 149&nbsp;×&nbsp;148&nbsp;×&nbsp;7 |
+| 15 | <a href="1_Mechanism/Funnel_x1_SUPPORTS.stl"><img src="images/Funnel.webp" width="110" alt="Funnel"></a> | [Funnel](1_Mechanism/Funnel_x1_SUPPORTS.stl) | 1 | supports | 8&nbsp;h&nbsp;44&nbsp;min | 150.7&nbsp;g | 189&nbsp;×&nbsp;189&nbsp;×&nbsp;70 |
 
 ### Adapter A: camera
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| 16 | <a href="2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl"><img src="images/Adapter_A_body.webp" width="110" alt="Adapter A body"></a> | [Adapter A body](2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl) | 1 | supports | 1h 45m | 22.8 g | 49 × 41 × 41 |
-| 17 | <a href="2_Adapter_A_camera/LED_cover_x1.stl"><img src="images/LED_cover.webp" width="110" alt="LED cover"></a> | [LED cover](2_Adapter_A_camera/LED_cover_x1.stl) | 1 | – | 5m | 1.1 g | 25 × 26 × 3 |
+| 16 | <a href="2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl"><img src="images/Adapter_A_body.webp" width="110" alt="Adapter A body"></a> | [Adapter A body](2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl) | 1 | supports | 1&nbsp;h&nbsp;45&nbsp;min | 22.8&nbsp;g | 49&nbsp;×&nbsp;41&nbsp;×&nbsp;41 |
+| 17 | <a href="2_Adapter_A_camera/LED_cover_x1.stl"><img src="images/LED_cover.webp" width="110" alt="LED cover"></a> | [LED cover](2_Adapter_A_camera/LED_cover_x1.stl) | 1 | – | 5&nbsp;min | 1.1&nbsp;g | 25&nbsp;×&nbsp;26&nbsp;×&nbsp;3 |
 
 ### Adapter B: colour sensor
 
@@ -110,29 +110,29 @@ Print these only if you use the colour sensor instead of the camera. They are no
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| – | <a href="3_Adapter_B_color_sensor/Adapter_B_body_x1.stl"><img src="images/Adapter_B_body.webp" width="110" alt="Adapter B body"></a> | [Adapter B body](3_Adapter_B_color_sensor/Adapter_B_body_x1.stl) | 1 | – | 1h 06m | 12.4 g | 38 × 41 × 27 |
-| – | <a href="3_Adapter_B_color_sensor/Adapter_B_lid_x1.stl"><img src="images/Adapter_B_lid.webp" width="110" alt="Adapter B lid"></a> | [Adapter B lid](3_Adapter_B_color_sensor/Adapter_B_lid_x1.stl) | 1 | – | 7m | 1.7 g | 20 × 30 × 4 |
-| – | <a href="3_Adapter_B_color_sensor/Adapter_B_cover_plate_x1_BRIM.stl"><img src="images/Adapter_B_cover_plate.webp" width="110" alt="Adapter B cover plate"></a> | [Adapter B cover plate](3_Adapter_B_color_sensor/Adapter_B_cover_plate_x1_BRIM.stl) | 1 | brim 5 mm | 15m | 3.8 g | 8 × 50 × 19 |
+| – | <a href="3_Adapter_B_color_sensor/Adapter_B_body_x1.stl"><img src="images/Adapter_B_body.webp" width="110" alt="Adapter B body"></a> | [Adapter B body](3_Adapter_B_color_sensor/Adapter_B_body_x1.stl) | 1 | – | 1&nbsp;h&nbsp;06&nbsp;min | 12.4&nbsp;g | 38&nbsp;×&nbsp;41&nbsp;×&nbsp;27 |
+| – | <a href="3_Adapter_B_color_sensor/Adapter_B_lid_x1.stl"><img src="images/Adapter_B_lid.webp" width="110" alt="Adapter B lid"></a> | [Adapter B lid](3_Adapter_B_color_sensor/Adapter_B_lid_x1.stl) | 1 | – | 7&nbsp;min | 1.7&nbsp;g | 20&nbsp;×&nbsp;30&nbsp;×&nbsp;4 |
+| – | <a href="3_Adapter_B_color_sensor/Adapter_B_cover_plate_x1_BRIM.stl"><img src="images/Adapter_B_cover_plate.webp" width="110" alt="Adapter B cover plate"></a> | [Adapter B cover plate](3_Adapter_B_color_sensor/Adapter_B_cover_plate_x1_BRIM.stl) | 1 | brim&nbsp;5&nbsp;mm | 15&nbsp;min | 3.8&nbsp;g | 8&nbsp;×&nbsp;50&nbsp;×&nbsp;19 |
 
 ### Enclosure
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| 21 | <a href="4_Enclosure/Electronics_box_x1.stl"><img src="images/Electronics_box.webp" width="110" alt="Electronics box"></a> | [Electronics box](4_Enclosure/Electronics_box_x1.stl) | 1 | – | 13h 17m | 199.3 g | 211 × 199 × 64 |
-| 22 | <a href="4_Enclosure/Breadboard_drawer_x1.stl"><img src="images/Breadboard_drawer.webp" width="110" alt="Breadboard drawer"></a> | [Breadboard drawer](4_Enclosure/Breadboard_drawer_x1.stl) | 1 | – | 3h 37m | 63 g | 160 × 193 × 57 |
-| 23 | <a href="4_Enclosure/Lower_shell_x1.stl"><img src="images/Lower_shell.webp" width="110" alt="Lower shell"></a> | [Lower shell](4_Enclosure/Lower_shell_x1.stl) | 1 | – | 11h 16m | 166.9 g | 211 × 201 × 104 |
-| 24 | <a href="4_Enclosure/Cable_channel_cover_x1.stl"><img src="images/Cable_channel_cover.webp" width="110" alt="Cable channel cover"></a> | [Cable channel cover](4_Enclosure/Cable_channel_cover_x1.stl) | 1 | – | 23m | 6.8 g | 104 × 25 × 3 |
-| 25 | <a href="4_Enclosure/Upper_shell_x1.stl"><img src="images/Upper_shell.webp" width="110" alt="Upper shell"></a> | [Upper shell](4_Enclosure/Upper_shell_x1.stl) | 1 | – | 9h 23m | 161.3 g | 195 × 195 × 113 |
-| 26 | <a href="4_Enclosure/Cup_door_x1_BRIM.stl"><img src="images/Cup_door.webp" width="110" alt="Cup door"></a> | [Cup door](4_Enclosure/Cup_door_x1_BRIM.stl) | 1 | brim 8 mm | 54m | 16.7 g | 80 × 47 × 70 |
+| 21 | <a href="4_Enclosure/Electronics_box_x1.stl"><img src="images/Electronics_box.webp" width="110" alt="Electronics box"></a> | [Electronics box](4_Enclosure/Electronics_box_x1.stl) | 1 | – | 13&nbsp;h&nbsp;17&nbsp;min | 199.3&nbsp;g | 211&nbsp;×&nbsp;199&nbsp;×&nbsp;64 |
+| 22 | <a href="4_Enclosure/Breadboard_drawer_x1.stl"><img src="images/Breadboard_drawer.webp" width="110" alt="Breadboard drawer"></a> | [Breadboard drawer](4_Enclosure/Breadboard_drawer_x1.stl) | 1 | – | 3&nbsp;h&nbsp;37&nbsp;min | 63&nbsp;g | 160&nbsp;×&nbsp;193&nbsp;×&nbsp;57 |
+| 23 | <a href="4_Enclosure/Lower_shell_x1.stl"><img src="images/Lower_shell.webp" width="110" alt="Lower shell"></a> | [Lower shell](4_Enclosure/Lower_shell_x1.stl) | 1 | – | 11&nbsp;h&nbsp;16&nbsp;min | 166.9&nbsp;g | 211&nbsp;×&nbsp;201&nbsp;×&nbsp;104 |
+| 24 | <a href="4_Enclosure/Cable_channel_cover_x1.stl"><img src="images/Cable_channel_cover.webp" width="110" alt="Cable channel cover"></a> | [Cable channel cover](4_Enclosure/Cable_channel_cover_x1.stl) | 1 | – | 23&nbsp;min | 6.8&nbsp;g | 104&nbsp;×&nbsp;25&nbsp;×&nbsp;3 |
+| 25 | <a href="4_Enclosure/Upper_shell_x1.stl"><img src="images/Upper_shell.webp" width="110" alt="Upper shell"></a> | [Upper shell](4_Enclosure/Upper_shell_x1.stl) | 1 | – | 9&nbsp;h&nbsp;23&nbsp;min | 161.3&nbsp;g | 195&nbsp;×&nbsp;195&nbsp;×&nbsp;113 |
+| 26 | <a href="4_Enclosure/Cup_door_x1_BRIM.stl"><img src="images/Cup_door.webp" width="110" alt="Cup door"></a> | [Cup door](4_Enclosure/Cup_door_x1_BRIM.stl) | 1 | brim&nbsp;8&nbsp;mm | 54&nbsp;min | 16.7&nbsp;g | 80&nbsp;×&nbsp;47&nbsp;×&nbsp;70 |
 
 ### Spacers, rings and the motor plate
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| 27 | <a href="5_Old_parts_unchanged/Upper_motor_plate_x1.stl"><img src="images/Upper_motor_plate.webp" width="110" alt="Upper motor plate"></a> | [Upper motor plate](5_Old_parts_unchanged/Upper_motor_plate_x1.stl) | 1 | – | 25m | 5.1 g | 56 × 42 × 4 |
-| 28 | <a href="5_Old_parts_unchanged/Motor_spacer_19mm_x4_BRIM.stl"><img src="images/Motor_spacer_19mm.webp" width="110" alt="Motor spacer 19mm"></a> | [Motor spacer 19mm](5_Old_parts_unchanged/Motor_spacer_19mm_x4_BRIM.stl) | 4 | brim 5 mm | 34m | 1.8 g | 6 × 6 × 19 |
-| 29 | <a href="5_Old_parts_unchanged/Disc_spacer_28mm_x6_BRIM.stl"><img src="images/Disc_spacer_28mm.webp" width="110" alt="Disc spacer 28mm"></a> | [Disc spacer 28mm](5_Old_parts_unchanged/Disc_spacer_28mm_x6_BRIM.stl) | 6 | brim 5 mm | 1h 18m | 4.6 g | 6 × 6 × 28 |
-| 30 | <a href="5_Old_parts_unchanged/Retaining_ring_x3.stl"><img src="images/Retaining_ring.webp" width="110" alt="Retaining ring"></a> | [Retaining ring](5_Old_parts_unchanged/Retaining_ring_x3.stl) | 3 | – | 4m | 0.8 g | 15 × 15 × 2 |
+| 27 | <a href="5_Old_parts_unchanged/Upper_motor_plate_x1.stl"><img src="images/Upper_motor_plate.webp" width="110" alt="Upper motor plate"></a> | [Upper motor plate](5_Old_parts_unchanged/Upper_motor_plate_x1.stl) | 1 | – | 25&nbsp;min | 5.1&nbsp;g | 56&nbsp;×&nbsp;42&nbsp;×&nbsp;4 |
+| 28 | <a href="5_Old_parts_unchanged/Motor_spacer_19mm_x4_BRIM.stl"><img src="images/Motor_spacer_19mm.webp" width="110" alt="Motor spacer 19mm"></a> | [Motor spacer 19mm](5_Old_parts_unchanged/Motor_spacer_19mm_x4_BRIM.stl) | 4 | brim&nbsp;5&nbsp;mm | 34&nbsp;min | 1.8&nbsp;g | 6&nbsp;×&nbsp;6&nbsp;×&nbsp;19 |
+| 29 | <a href="5_Old_parts_unchanged/Disc_spacer_28mm_x6_BRIM.stl"><img src="images/Disc_spacer_28mm.webp" width="110" alt="Disc spacer 28mm"></a> | [Disc spacer 28mm](5_Old_parts_unchanged/Disc_spacer_28mm_x6_BRIM.stl) | 6 | brim&nbsp;5&nbsp;mm | 1&nbsp;h&nbsp;18&nbsp;min | 4.6&nbsp;g | 6&nbsp;×&nbsp;6&nbsp;×&nbsp;28 |
+| 30 | <a href="5_Old_parts_unchanged/Retaining_ring_x3.stl"><img src="images/Retaining_ring.webp" width="110" alt="Retaining ring"></a> | [Retaining ring](5_Old_parts_unchanged/Retaining_ring_x3.stl) | 3 | – | 4&nbsp;min | 0.8&nbsp;g | 15&nbsp;×&nbsp;15&nbsp;×&nbsp;2 |
 
 ## Measure before you print
 
