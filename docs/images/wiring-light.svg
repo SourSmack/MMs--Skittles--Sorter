@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Wiring of the candy sorter</title>
+<desc id="d">GPIO14 and GPIO27 go to STEP and DIR of the disc driver, GPIO13 and GPIO12 to STEP and DIR of the carousel driver. SLEEP and RESET of both drivers go to 3V3. All grounds are common. A 12 V supply feeds VMOT of both drivers, with a capacitor at each driver. The webcam and the ESP32 are connected to the PC by USB.</desc>
+<path d="M390 185 L423 185 Q432 185 432 176 L432 109 Q432 100 441 100 L560 100" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M390 185 L423 185 Q432 185 432 176 L432 109 Q432 100 441 100 L560 100" fill="none" stroke="#0969da" stroke-width="3" stroke-linecap="round"/>
+<path d="M390 213 L443 213 Q452 213 452 204 L452 137 Q452 128 461 128 L560 128" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M390 213 L443 213 Q452 213 452 204 L452 137 Q452 128 461 128 L560 128" fill="none" stroke="#0969da" stroke-width="3" stroke-linecap="round"/>
+<path d="M390 322 L443 322 Q452 322 452 331 L452 438 Q452 447 461 447 L560 447" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M390 322 L443 322 Q452 322 452 331 L452 438 Q452 447 461 447 L560 447" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linecap="round"/>
+<path d="M390 350 L423 350 Q432 350 432 359 L432 466 Q432 475 441 475 L560 475" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M390 350 L423 350 Q432 350 432 359 L432 466 Q432 475 441 475 L560 475" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linecap="round"/>
+<path d="M390 250 L476 250" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M390 250 L476 250" fill="none" stroke="#bc4c00" stroke-width="3" stroke-linecap="round"/>
+<path d="M476 250 L476 177 Q476 168 485 168 L560 168" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M476 250 L476 177 Q476 168 485 168 L560 168" fill="none" stroke="#bc4c00" stroke-width="3" stroke-linecap="round"/>
+<path d="M476 250 L476 388 Q476 397 485 397 L560 397" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M476 250 L476 388 Q476 397 485 397 L560 397" fill="none" stroke="#bc4c00" stroke-width="3" stroke-linecap="round"/>
+<path d="M390 285 L506 285" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M390 285 L506 285" fill="none" stroke="#3d444d" stroke-width="3" stroke-linecap="round"/>
+<path d="M506 285 L506 209 Q506 200 515 200 L560 200" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M506 285 L506 209 Q506 200 515 200 L560 200" fill="none" stroke="#3d444d" stroke-width="3" stroke-linecap="round"/>
+<path d="M506 285 L506 356 Q506 365 515 365 L560 365" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M506 285 L506 356 Q506 365 515 365 L560 365" fill="none" stroke="#3d444d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="476" cy="250" r="5" fill="#bc4c00"/>
+<circle cx="506" cy="285" r="5" fill="#3d444d"/>
+<path d="M700 205 L757 205 Q766 205 766 214 L766 262" fill="none" stroke="#ffffff" stroke-width="7.5"/><path d="M700 205 L757 205 Q766 205 766 214 L766 262" fill="none" stroke="#cf222e" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M700 355 L757 355 Q766 355 766 346 L766 262" fill="none" stroke="#ffffff" stroke-width="7.5"/><path d="M700 355 L757 355 Q766 355 766 346 L766 262" fill="none" stroke="#cf222e" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M766 262 L830 262" fill="none" stroke="#ffffff" stroke-width="7.5"/><path d="M766 262 L830 262" fill="none" stroke="#cf222e" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="766" cy="262" r="5" fill="#cf222e"/>
+<path d="M700 241 L783 241 Q792 241 792 250 L792 300" fill="none" stroke="#ffffff" stroke-width="7.5"/><path d="M700 241 L783 241 Q792 241 792 250 L792 300" fill="none" stroke="#3d444d" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M700 391 L783 391 Q792 391 792 382 L792 300" fill="none" stroke="#ffffff" stroke-width="7.5"/><path d="M700 391 L783 391 Q792 391 792 382 L792 300" fill="none" stroke="#3d444d" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M792 300 L830 300" fill="none" stroke="#ffffff" stroke-width="7.5"/><path d="M792 300 L830 300" fill="none" stroke="#3d444d" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="792" cy="300" r="5" fill="#3d444d"/>
+<path d="M728 205 V218 M728 241 V228" stroke="#1f2328" stroke-width="2.5"/><path d="M718 219 H738" stroke="#1f2328" stroke-width="3.5"/><path d="M718 230 Q728 222 738 230" stroke="#1f2328" stroke-width="3" fill="none"/>
+<circle cx="728" cy="205" r="5" fill="#cf222e"/>
+<circle cx="728" cy="241" r="5" fill="#3d444d"/>
+<path d="M728 355 V368 M728 391 V378" stroke="#1f2328" stroke-width="2.5"/><path d="M718 369 H738" stroke="#1f2328" stroke-width="3.5"/><path d="M718 380 Q728 372 738 380" stroke="#1f2328" stroke-width="3" fill="none"/>
+<circle cx="728" cy="355" r="5" fill="#cf222e"/>
+<circle cx="728" cy="391" r="5" fill="#3d444d"/>
+<path d="M700 92 L858 92" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 92 L858 92" fill="none" stroke="#3d444d" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 114 L858 114" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 114 L858 114" fill="none" stroke="#2da44e" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 136 L858 136" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 136 L858 136" fill="none" stroke="#e5484d" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 158 L858 158" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 158 L858 158" fill="none" stroke="#2f81f7" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 422 L858 422" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 422 L858 422" fill="none" stroke="#3d444d" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 444 L858 444" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 444 L858 444" fill="none" stroke="#2da44e" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 466 L858 466" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 466 L858 466" fill="none" stroke="#e5484d" stroke-width="3" stroke-linecap="round"/>
+<path d="M700 488 L858 488" fill="none" stroke="#ffffff" stroke-width="7"/><path d="M700 488 L858 488" fill="none" stroke="#2f81f7" stroke-width="3" stroke-linecap="round"/>
+<path d="M180 267 L240 267" fill="none" stroke="#ffffff" stroke-width="10"/><path d="M180 267 L240 267" fill="none" stroke="#59636e" stroke-width="6" stroke-linecap="round"/>
+<path d="M100 196 L100 226" fill="none" stroke="#ffffff" stroke-width="10"/><path d="M100 196 L100 226" fill="none" stroke="#59636e" stroke-width="6" stroke-linecap="round"/>
+<rect x="20" y="126" width="160" height="70" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="100" y="156" font-size="16" fill="#1f2328" text-anchor="middle" font-weight="600">USB webcam</text>
+<text x="100" y="178" font-size="14" fill="#59636e" text-anchor="middle" font-weight="400">+ LED disc</text>
+<rect x="20" y="226" width="160" height="84" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="100" y="257" font-size="18" fill="#1f2328" text-anchor="middle" font-weight="600">PC</text>
+<text x="100" y="280" font-size="14" fill="#59636e" text-anchor="middle" font-weight="400">names the colour</text>
+<text x="100" y="298" font-size="14" fill="#59636e" text-anchor="middle" font-weight="400">(OpenCV)</text>
+<text x="210" y="250" font-size="13" fill="#59636e" text-anchor="middle" font-weight="500">USB</text>
+<rect x="240" y="140" width="150" height="240" rx="12" fill="#1b3a5c" stroke="#1b3a5c" stroke-width="1.5"/>
+<rect x="262" y="157" width="62" height="40" rx="4" fill="#c9d1d9"/><rect x="268" y="163" width="50" height="28" rx="2" fill="none" stroke="#8b949e"/>
+<text x="254" y="240" font-size="19" fill="#ffffff" text-anchor="start" font-weight="700">ESP32</text>
+<text x="254" y="261" font-size="14" fill="#b6cbe2" text-anchor="start" font-weight="400">DevKit V1</text>
+<circle cx="390" cy="185" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="377" y="190" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D14</text>
+<circle cx="390" cy="213" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="377" y="218" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D27</text>
+<circle cx="390" cy="250" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="377" y="255" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">3V3</text>
+<circle cx="390" cy="285" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="377" y="290" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">GND</text>
+<circle cx="390" cy="322" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="377" y="327" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D13</text>
+<circle cx="390" cy="350" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="377" y="355" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D12</text>
+<rect x="560" y="70" width="140" height="190" rx="12" fill="#4b2a73"/>
+<circle cx="560" cy="100" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="105" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">STEP</text>
+<circle cx="560" cy="128" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="133" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">DIR</text>
+<circle cx="560" cy="168" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="173" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">SLP·RST</text>
+<circle cx="560" cy="200" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="205" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">GND</text>
+<circle cx="700" cy="92" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="97" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">A1</text>
+<circle cx="700" cy="114" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="119" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">A2</text>
+<circle cx="700" cy="136" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="141" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">B1</text>
+<circle cx="700" cy="158" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="163" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">B2</text>
+<circle cx="700" cy="205" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="210" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">VMOT</text>
+<circle cx="700" cy="241" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="246" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">GND</text>
+<rect x="560" y="325" width="140" height="190" rx="12" fill="#4b2a73"/>
+<circle cx="560" cy="365" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="370" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">GND</text>
+<circle cx="560" cy="397" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="402" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">SLP·RST</text>
+<circle cx="560" cy="447" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="452" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">STEP</text>
+<circle cx="560" cy="475" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="573" y="480" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">DIR</text>
+<circle cx="700" cy="355" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="360" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">VMOT</text>
+<circle cx="700" cy="391" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="396" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">GND</text>
+<circle cx="700" cy="422" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="427" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">A1</text>
+<circle cx="700" cy="444" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="449" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">A2</text>
+<circle cx="700" cy="466" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="471" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">B1</text>
+<circle cx="700" cy="488" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="687" y="493" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">B2</text>
+<text x="630" y="56" font-size="17" fill="#1f2328" text-anchor="middle" font-weight="600">Disc driver</text>
+<text x="630" y="539" font-size="17" fill="#1f2328" text-anchor="middle" font-weight="600">Carousel driver</text>
+<rect x="858" y="72" width="106" height="106" rx="14" fill="#2b3038"/><circle cx="911" cy="125" r="26" fill="#c9d1d9"/><circle cx="911" cy="125" r="7" fill="#6e7681"/>
+<circle cx="858" cy="92" r="5.5" fill="#3d444d" stroke="#00000055"/>
+<circle cx="858" cy="114" r="5.5" fill="#2da44e" stroke="#00000055"/>
+<circle cx="858" cy="136" r="5.5" fill="#e5484d" stroke="#00000055"/>
+<circle cx="858" cy="158" r="5.5" fill="#2f81f7" stroke="#00000055"/>
+<rect x="858" y="402" width="106" height="106" rx="14" fill="#2b3038"/><circle cx="911" cy="455" r="26" fill="#c9d1d9"/><circle cx="911" cy="455" r="7" fill="#6e7681"/>
+<circle cx="858" cy="422" r="5.5" fill="#3d444d" stroke="#00000055"/>
+<circle cx="858" cy="444" r="5.5" fill="#2da44e" stroke="#00000055"/>
+<circle cx="858" cy="466" r="5.5" fill="#e5484d" stroke="#00000055"/>
+<circle cx="858" cy="488" r="5.5" fill="#2f81f7" stroke="#00000055"/>
+<text x="911" y="56" font-size="17" fill="#1f2328" text-anchor="middle" font-weight="600">Disc motor</text>
+<text x="911" y="539" font-size="17" fill="#1f2328" text-anchor="middle" font-weight="600">Carousel motor</text>
+<rect x="830" y="236" width="134" height="92" rx="12" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="907" y="277" font-size="21" fill="#1f2328" text-anchor="middle" font-weight="700">12 V</text>
+<text x="907" y="299" font-size="14" fill="#59636e" text-anchor="middle" font-weight="400">supply</text>
+<text x="842" y="268" font-size="19" fill="#cf222e" text-anchor="start" font-weight="700">+</text>
+<text x="842" y="306" font-size="19" fill="#3d444d" text-anchor="start" font-weight="700">−</text>
+<circle cx="830" cy="262" r="5.5" fill="#cf222e"/>
+<circle cx="830" cy="300" r="5.5" fill="#3d444d"/>
+<text x="20" y="452" font-size="14" fill="#59636e" text-anchor="start" font-weight="400">Coil A: black + green</text>
+<text x="20" y="474" font-size="14" fill="#59636e" text-anchor="start" font-weight="400">Coil B: red + blue</text>
+<text x="20" y="500" font-size="14" fill="#59636e" text-anchor="start" font-weight="400">Capacitors: 47 µF or more,</text>
+<text x="20" y="520" font-size="14" fill="#59636e" text-anchor="start" font-weight="400">right at each driver</text>
+</svg>
