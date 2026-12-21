@@ -2,7 +2,7 @@
 
 <img src="../docs/images/exploded.webp" width="100%" alt="Exploded view of the sorter in three stacks: the enclosure, the sorting head, and the carousel with the base. Each part has a number.">
 
-All parts of the sorter are here. The numbers in the picture match the tables below. The yellow parts turn.
+All parts of the sorter are here. The numbers in the picture match the tables below. The orange parts turn with a motor, and the cups with them.
 
 **A** is a stepper motor, **B** a clamp coupler, **C** the breadboard with the ESP32 and the drivers.
 

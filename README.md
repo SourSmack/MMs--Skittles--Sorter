@@ -32,7 +32,7 @@
 Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. The sorting logic only talks to interfaces, so you can swap in your own motors, sensors or even another board.
 
 > [!NOTE]
-> The project is still in development. It has not sorted a full bag of candy yet. Here is [what is still missing](#what-is-still-missing).
+> The project is still in development and does not sort reliably yet. Here is [what is still missing](#what-is-still-missing).
 
 ## How it works
 
@@ -44,10 +44,13 @@ Every candy goes through the same four steps:
 4. **Drop.** The discs turn another 18° and the candy falls into its cup.
 
 <p align="center">
-  <img src="docs/images/section.webp" width="100%" alt="Animation of the sorting head, cut through the middle. The upper disc drops one candy onto the lower disc. After the camera has seen it, both discs turn and a hole in the lower disc lets the candy fall through the chute.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/section-still.webp">
+    <img src="docs/images/section.webp" width="100%" alt="Animation of the sorting head, cut through the middle. The upper disc drops one candy onto the lower disc. After the camera has seen it, both discs turn and a hole in the lower disc lets the candy fall through the chute.">
+  </picture>
 </p>
 
-**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further. When a hole of the upper disc is over the chamber, the lower disc is closed, and the other way round. There is never an open path from the funnel to the cups, so the candies come one by one.
+**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. No candy can fall straight through, so they come one by one.
 
 There are six cups: red, orange, yellow, purple, green, and one for everything else.
 
@@ -103,7 +106,8 @@ The firmware expects **full steps**. You set that with wires on the driver, and 
 |---|---|---|
 | Full step | leave M0, M1 and M2 open | M0 to GND, leave M1 open |
 | Current limit | 2 × VREF | VREF ÷ 1.32 |
-| VREF for 0.4 A | 0.20 V | 0.53 V |
+| VREF to start with, for 0.4 A motors | 0.20 V | 0.53 V |
+| Highest VREF for them in full step | 0.28 V | 0.75 V |
 
 > [!WARNING]
 > Never connect or disconnect a motor while its driver has power. It can destroy the driver.
@@ -123,14 +127,19 @@ idf.py -p /dev/ttyUSB0 -b 115200 flash
 
 ## First run
 
-As it is now, the firmware only spins the top motor. That is a good first test of the wiring. To sort candy:
+**1. Test the top motor.** The firmware starts in a test mode: only the top motor turns, once around in about two seconds. If it runs smoothly, the wiring and the driver are fine.
 
-1. In [`main/esp_app_main.cpp`](main/esp_app_main.cpp) set `MOTOR_TEST` to `0`.
-2. In [`main/Sorter.hpp`](main/Sorter.hpp) set both `fetchCandy` and `flushCandy` to `10`. Ten full steps are the 18° that the discs need.
-3. Build and flash again.
-4. With the power off, turn the machine to its start position by hand: a hole of the **lower disc** over the chute, and the **red cup** under it.
-5. Fill the funnel, switch on the 12 V and start the camera program on the PC.
-6. Press **EN** on the ESP32. The discs spin until the first message from the PC arrives, so the camera program has to run first.
+**2. Switch to the sorter.** Change two files, then build and flash again:
+
+- In [`main/esp_app_main.cpp`](main/esp_app_main.cpp) set `MOTOR_TEST` to `0`.
+- In [`main/Sorter.hpp`](main/Sorter.hpp) set both `fetchCandy` and `flushCandy` to `10`. Ten full steps are the 18° that the discs need.
+
+**3. Set the carousel.** With the 12 V off, turn the carousel by hand until the red cup is under the chute. The firmware counts all cups from there.
+
+**4. Start.** Fill the funnel, switch on the 12 V and start the camera program on the PC. Then press **EN** on the ESP32. The discs turn until the first message from the PC arrives, and the sorting loop begins.
+
+> [!IMPORTANT]
+> Expect candies in the wrong cup for now. The sorter reads the colour too early and the discs do not know their angle yet. Both are on the list of [what is still missing](#what-is-still-missing).
 
 ### Change the cups
 
@@ -139,7 +148,11 @@ The cups are a small table in [`main/esp_app_main.cpp`](main/esp_app_main.cpp). 
 ```cpp
 constexpr CupsLayout cupsLayout {
     .stepsPerRevolution = Hardware::STEPS_PER_REV ,
-    .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
+    .cups = {{ { "red"    , 0   } ,
+               { "orange" , 60  } ,
+               { "yellow" , 120 } ,
+               { "purple" , 180 } ,
+               { "green"  , 240 } }} ,
     .unknownDegrees = 300 ,
 };
 ```
@@ -160,13 +173,12 @@ Any program that can write to a serial port can be the camera:
 sequenceDiagram
     participant PC as PC with webcam
     participant ESP as ESP32
-    participant Discs
-    participant Carousel
+    participant Motors
     loop every candy
-        ESP->>Discs: fetch, 18°
+        ESP->>Motors: fetch: discs turn 18°
         PC-->>ESP: yellow
-        ESP->>Carousel: yellow cup under the chute
-        ESP->>Discs: drop, 18°
+        ESP->>Motors: aim: carousel to the yellow cup
+        ESP->>Motors: drop: discs turn 18°
     end
 ```
 
@@ -179,6 +191,7 @@ If something does not work, start here:
 | The motor hums or shakes back and forth, but does not turn | The motor wires are in the wrong order. Find the two coils with a multimeter: two wires of one coil show about 30 Ω on my motors. One coil goes to A1 and A2, the other to B1 and B2. |
 | The motor does nothing at all | SLEEP needs 3.3 V, on a DRV8825 RESET too. Then check VREF and the 12 V. |
 | One full turn comes out as 45° | On a DRV8880 an open M0 means 1/8 steps. Connect it to GND. |
+| The motor is too weak to push the candies | Raise VREF a little, but not above the limit in the [wiring table](#wiring). A lower speed also gives more force. |
 | The motor stalls when it goes faster | Mine ran at 1200 steps/s without load and stalled at 1500. |
 | The ESP32 does not start while the drivers have power | D12 has to be low during start-up. Check that the driver does not pull it up. |
 | Flashing stops half-way | Use `-b 115200`. If it still fails, just try again. |
@@ -232,9 +245,11 @@ idf.py build
 
 ## What is still missing
 
-- [ ] **Camera program.** The one I use (OpenCV, C++) is not in this repository yet.
-- [ ] **Home position.** The printed parts have a place for the slot sensor and the `Transoptor` class is written, but the sensor is not connected. Until then you set the start position by hand.
+- [ ] **Waiting.** The sorter does not wait until a motor has stopped and a new camera picture has arrived. It reads the colour while the candy is still on its way.
+- [ ] **Home position.** The printed parts have a place for the slot sensor and the `Transoptor` class is written, but the sensor is not connected. Until then you set the carousel by hand.
+- [ ] **Angle of the discs.** They stop wherever they are when the first camera message arrives. Sorting needs a hole of the lower disc exactly over the chute.
 - [ ] **Disc steps.** `fetchCandy` and `flushCandy` still have test values, see [First run](#first-run).
+- [ ] **Camera program.** The one I use (OpenCV, C++) is not in this repository yet.
 - [ ] **Colour sensor.** Adapter B holds a TCS34725, but there is no driver for it.
 
 ## Thanks
