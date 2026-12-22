@@ -3,9 +3,9 @@ idf_component_register(
     SRCS
         "start_tests.cpp"
         "Sorter_test.cpp"
-        "Nema_test2.cpp"
+        "Nema_test.cpp"
         "ScurvePlanner_test.cpp"
-        "FREERTOSWrapper_test.cpp"
+        "Mission_test.cpp"
         "RetryPolicy_test.cpp"
         "../../main/Sorter.hpp"
     INCLUDE_DIRS
