@@ -25,6 +25,7 @@
   <a href="#print-the-parts">Print</a> ·
   <a href="#wiring">Wiring</a> ·
   <a href="#build-and-flash">Build and flash</a> ·
+  <a href="#camera-program">Camera program</a> ·
   <a href="#first-run">First run</a> ·
   <a href="#inside-the-code">Code</a>
 </p>
@@ -71,15 +72,16 @@ There are six cups: red, orange, yellow, purple, green, and one for everything e
 | Breadboard | 1 | up to 165 × 55 mm fits in the drawer |
 | Slot sensor | 1 | finds the home position of the carousel, [not used yet](#what-is-still-missing) |
 | Screws and nuts | | see the [list](cad/README.md#hardware) |
-| PLA filament | 1.3 kg | |
+| PLA filament | 1.2 kg | |
+| PETG filament | 125 g | for the [two parts](cad/README.md#strong-parts-in-petg) that have to be strong |
 
-You also need a PC. It runs the camera program.
+You also need a PC with Linux. It runs the [camera program](#camera-program).
 
 ## Print the parts
 
 <a href="cad/README.md"><img src="docs/images/exploded.webp" width="100%" alt="Exploded view of all printed parts: the enclosure, the sorting head, and the carousel with the base."></a>
 
-All STL files are in [`cad/`](cad/README.md), together with print settings, a table of parts and the assembly steps. Printing takes about 84 hours.
+All STL files are in [`cad/`](cad/README.md), together with print settings, a table of parts and the assembly steps. For Bambu Lab printers there are [ready projects](cad/README.md#bambu-lab-printers). Printing takes about 85 hours.
 
 Want to look around first? Open the [assembled model](cad/Assembled_view_only.stl) and turn it with your mouse.
 
@@ -125,6 +127,22 @@ idf.py build
 idf.py -p /dev/ttyUSB0 -b 115200 flash
 ```
 
+## Camera program
+
+The program in [`pc/`](pc) looks at a small square of the camera picture, finds the main colour in it and sends its name to the ESP32. It needs CMake and OpenCV:
+
+```bash
+sudo apt install cmake g++ libopencv-dev
+
+cmake -S pc -B pc/build
+cmake --build pc/build
+./pc/build/candy_color_detector /dev/video0 /dev/ttyUSB0
+```
+
+The first path is the webcam, the second one the ESP32. Press `q` in the preview window to quit.
+
+The green square in the preview must show only the candy, without the walls or the lamp. You can move it with `CANDY_ROI` in [`pc/candy_color_detector.cpp`](pc/candy_color_detector.cpp). The colour ranges are in the same file, in `colors_scope`.
+
 ## First run
 
 **1. Test the top motor.** The firmware starts in a test mode: only the top motor turns, once around in about two seconds. If it runs smoothly, the wiring and the driver are fine.
@@ -136,7 +154,7 @@ idf.py -p /dev/ttyUSB0 -b 115200 flash
 
 **3. Set the carousel.** With the 12 V off, turn the carousel by hand until the red cup is under the chute. The firmware counts all cups from there.
 
-**4. Start.** Fill the funnel, switch on the 12 V and start the camera program on the PC. Then press **EN** on the ESP32. The discs turn until the first message from the PC arrives, and the sorting loop begins.
+**4. Start.** Fill the funnel, switch on the 12 V and start the [camera program](#camera-program). Then press **EN** on the ESP32. The discs turn until the first message from the PC arrives, and the sorting loop begins.
 
 > [!IMPORTANT]
 > Expect candies in the wrong cup for now. The sorter reads the colour too early and the discs do not know their angle yet. Both are on the list of [what is still missing](#what-is-still-missing).
@@ -161,7 +179,7 @@ Pins, step mode and the serial port are in [`main/HardwareConfig.hpp`](main/Hard
 
 ### Write your own camera program
 
-Any program that can write to a serial port can be the camera:
+Any program that can write to a serial port can replace the one in `pc/`:
 
 - 115200 baud, 8N1, over the USB port of the ESP32
 - one colour per line, ended with `\n`, at most 32 characters
@@ -194,7 +212,7 @@ If something does not work, start here:
 | The motor is too weak to push the candies | Raise VREF a little, but not above the limit in the [wiring table](#wiring). A lower speed also gives more force. |
 | The motor stalls when it goes faster | Mine ran at 1200 steps/s without load and stalled at 1500. |
 | The ESP32 does not start while the drivers have power | D12 has to be low during start-up. Check that the driver does not pull it up. |
-| Flashing stops half-way | Use `-b 115200`. If it still fails, just try again. |
+| Flashing fails or stops half-way | Close the camera program, it uses the same USB port. Use `-b 115200`. If it still fails, just try again. |
 | No more log messages after the start | That is normal. The camera link takes over the USB port. |
 
 ## Inside the code
@@ -224,12 +242,14 @@ flowchart LR
 | `EventGroupConcept` | signals between tasks | `FreeRTOSEventGroup` |
 
 ```text
-main/                     the sorter, its cups, pins and app_main
+main/                     ESP32 firmware: the sorter, its cups, pins and app_main
 components/motorControl/  Nema, ScurvePlanner, FastAccelWrapper
 components/sensors/       Camera, Transoptor
 components/external/      downloads the libraries
 tests/                    GoogleTest, runs on Linux without a board
-cad/                      STL files and the assembly guide
+pc/                       the camera program for the PC
+cad/                      STL files, Bambu Lab projects and the assembly guide
+docs/                     pictures for this page
 ```
 
 ### Tests
@@ -249,7 +269,7 @@ idf.py build
 - [ ] **Home position.** The printed parts have a place for the slot sensor and the `Transoptor` class is written, but the sensor is not connected. Until then you set the carousel by hand.
 - [ ] **Angle of the discs.** They stop wherever they are when the first camera message arrives. Sorting needs a hole of the lower disc exactly over the chute.
 - [ ] **Disc steps.** `fetchCandy` and `flushCandy` still have test values, see [First run](#first-run).
-- [ ] **Camera program.** The one I use (OpenCV, C++) is not in this repository yet.
+- [ ] **Purple.** The camera program knows red, orange, yellow, green, blue and brown, but not purple. The purple cup stays empty.
 - [ ] **Colour sensor.** Adapter B holds a TCS34725, but there is no driver for it.
 
 ## Thanks
