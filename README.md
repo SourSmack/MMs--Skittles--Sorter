@@ -51,7 +51,7 @@ Every candy goes through the same four steps:
   </picture>
 </p>
 
-**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. No candy can fall straight through, so they come one by one.
+**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. No candy can fall straight through, so they normally come one by one.
 
 There are six cups: red, orange, yellow, purple, green, and one for everything else.
 
