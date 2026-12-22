@@ -49,14 +49,14 @@ constexpr StepperPins SLIDE_ENGINE { GPIO_NUM_13 , GPIO_NUM_12 };
 
 /*-------------------------------- Sensors --------------------------------*/
 
-/* Camera ( PC running main_pc.cpp ) through the DevKit's USB bridge - the same pins as the console:
+/* Camera ( PC running candy_color_detector.cpp ) through the DevKit's USB bridge - the same pins as the console:
  * after the camera UART starts the ESP's logs no longer reach the PC. */
 constexpr uart_port_t CAMERA_UART { UART_NUM_1 };
 constexpr gpio_num_t  CAMERA_RX   { GPIO_NUM_3 };
 constexpr gpio_num_t  CAMERA_TX   { GPIO_NUM_1 };
 
 /**
- * UART settings of the camera link: 115200 8N1 , no flow control ( as main_pc.cpp ).
+ * UART settings of the camera link: 115200 8N1 , no flow control ( as candy_color_detector.cpp ).
  */
 inline uart_config_t cameraUartConfig()
 {

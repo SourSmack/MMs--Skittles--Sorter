@@ -1,145 +1,191 @@
-/* g++ -std=c++23 -g Nema_test.cpp -o Nema_test -I$(pwd)/../components/libs/etl/include */
+#include "ConceptsConfig.hpp"
+#include "gmock/gmock.h"
+#include "gtest/gtest.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
+#include "Nema.hpp"
+#include "mocks.hpp"
+#include <limits>
 
-#include "../components/motorControl/include/Nema.hpp"
-#include "etl/optional.h"
-#include <thread>
-#include <chrono>
-#include <iostream>
+class NemaTesting : public ::testing::Test {
+protected:
+    PlannerMOCK planner;
+    StepperMOCK stepper;
+    Nema<PlannerMOCK, StepperMOCK, BasicTaskMOCK<NemaFromMissionEvent>> nemaEngine{ 0, 0, planner, stepper };
+    const motionBlock_t VALID_BLOCK { 1, 2, true };
+    const motionBlock_t INVALID_BLOCK { 0, 0, false };
 
-#define iterations_num 10 
-uint32_t plannerCount { 0 } ;
-uint32_t stepperCount { 0 } ;
-uint32_t taskCount1 { 0 } ;
-uint32_t taskCount2 { 0 } ;
+    /* Zadanie Nema jest prywatne - fixture jest przyjacielem, testy ( klasy pochodne ) już nie. */
+    auto &relayExecution() { return nemaEngine.task.execution; }
+    void runRelay() { nemaEngine.task.runEntry(); }
 
-
-class MOCKplanner{
-#define LEFT true 
-public:
-    
-    static etl::optional< MOCKplanner >  create(){  MOCKplanner tmp{} ; return tmp ; }
-    motionBlock_t calculateFrequency(const moveBlock_t &move)   { 
-        
-        if ( plannerCount == iterations_num) return  motionBlock_t{ 0 , 0, 0 } ;
-        plannerCount++ ;
-        
-
-        std::cout << "Planner: calculateFrequency() num : " << plannerCount << std::endl  ; 
-        
-        return motionBlock_t{ ( 10u + plannerCount )   , ( 10u+ ( plannerCount * plannerCount))  ,1 } ;
-    } 
-    void stop(){ std::cout << " Planner: stop() \n "; }
-    void start(){ std::cout << "Planner: start() \n"; }
-    void enqueue( const moveBlock_t &move ){ std::cout << "Planner: enqueue() \n";}
-    motionBlock_t recieve(){ 
-        std::cout << "Planner : recieve() \n";
-        static uint32_t a { 0 } ; 
-        static uint32_t b { 0 } ; 
-        auto tmp  { motionBlock_t{ ++a , ++b , LEFT }} ;
-        return tmp ;
+    void TearDown() override {
+        testing::Mock::VerifyAndClearExpectations(&plannerMockImpl);
+        testing::Mock::VerifyAndClearExpectations(&stepperMockImpl);
+        testing::Mock::VerifyAndClearExpectations(&taskMockImpl);
     }
-
 };
 
-class MOCKstepper {
-    MOCKstepper() = default ;
-public:
-    static  etl::optional< MOCKstepper >  create( uint16_t step , uint16_t dir ){  MOCKstepper tmp{}; return tmp;}
+using start = NemaTesting;
+using moveToCup = NemaTesting;
 
-    void enqueue( motionBlock_t  motion){ 
-        
-         stepperCount ++ ; 
-         std::cout << "STEPPER: enqueue() num : " << stepperCount << std::endl ; }  
-    
-    void stop(bool instant = false  ) { std::cout << "Stepper: stop() \n" ;} 
-    void start(){ std::cout << "Stepper : start() \n" ; } 
+using ::testing::_;
+using ::testing::Return;
 
+TEST_F(start, HappyPath) {
+    testing::InSequence seq;
 
+    EXPECT_CALL(stepperMockImpl, start()).Times(1).WillOnce(Return(true));
+    EXPECT_CALL(plannerMockImpl, start()).Times(1).WillOnce(Return(true));
+    EXPECT_CALL(taskMockImpl, start()).Times(1).WillOnce(Return(true));
+
+    auto result = nemaEngine.start();
+
+    EXPECT_EQ(result, true);
+}
+
+TEST_F(moveToCup, HappyPathEnqueue) {
+    EXPECT_CALL(stepperMockImpl, start()).WillOnce(Return(true));
+    EXPECT_CALL(plannerMockImpl, start()).WillOnce(Return(true));
+    EXPECT_CALL(taskMockImpl, start()).WillOnce(Return(true));
+
+    nemaEngine.start();
+    testing::InSequence seq;
+
+    EXPECT_CALL(plannerMockImpl, enqueue(_)).Times(1);
+
+    nemaEngine.moveToCup(moveBlock_t{ 0 }, moveInfo_t{ true, true }, 0);
+}
+
+TEST_F(moveToCup, HappyPathNotEnqueue) {
+    EXPECT_CALL(stepperMockImpl, start()).WillOnce(Return(true));
+    EXPECT_CALL(plannerMockImpl, start()).WillOnce(Return(true));
+    EXPECT_CALL(taskMockImpl, start()).WillOnce(Return(true));
+
+    nemaEngine.start();
+
+    testing::InSequence seq;
+
+    EXPECT_CALL(plannerMockImpl, stop()).Times(1);
+
+    /* Kod wykonuje na przemian: calculateFrequency -> enqueue, aż do niepoprawnego bloku. */
+    for (int i = 0; i < 4; ++i) {
+        EXPECT_CALL(plannerMockImpl, calculateFrequency(_)).WillOnce(Return(VALID_BLOCK));
+        EXPECT_CALL(stepperMockImpl, enqueue(VALID_BLOCK));
+    }
+    EXPECT_CALL(plannerMockImpl, calculateFrequency(_)).WillOnce(Return(INVALID_BLOCK));
+    EXPECT_CALL(plannerMockImpl, start()).Times(1);
+
+    nemaEngine.moveToCup(moveBlock_t{ 0 }, moveInfo_t{ false, false }, 0);
+}
+
+/*-----------------------------------------------------------*/
+
+/* Pozycja silnika: move() względny, moveTo() / moveToCup() bezwzględny. */
+using ::testing::Field;
+using ::testing::AnyNumber;
+
+class PositionTesting : public NemaTesting {
+protected:
+    void SetUp() override {
+        ON_CALL(stepperMockImpl, start()).WillByDefault(Return(true));
+        ON_CALL(plannerMockImpl, start()).WillByDefault(Return(true));
+        ON_CALL(plannerMockImpl, stop()).WillByDefault(Return(true));
+        ON_CALL(taskMockImpl, start()).WillByDefault(Return(true));
+        EXPECT_CALL(stepperMockImpl, start()).Times(AnyNumber());
+        EXPECT_CALL(plannerMockImpl, start()).Times(AnyNumber());
+        EXPECT_CALL(plannerMockImpl, stop()).Times(AnyNumber());
+        EXPECT_CALL(taskMockImpl, start()).Times(AnyNumber());
+        EXPECT_CALL(stepperMockImpl, enqueue(_)).Times(AnyNumber());
+        nemaEngine.start();
+    }
+
+    /* Ruch, po którym planner oddaje `count` razy `block`, a potem koniec. */
+    void expectMotions( const double steps , const motionBlock_t block , const int count ) {
+        testing::Sequence seq;
+        for (int i = 0; i < count; ++i)
+            EXPECT_CALL(plannerMockImpl, calculateFrequency(Field(&moveBlock_t::steps, steps))).InSequence(seq).WillOnce(Return(block));
+        EXPECT_CALL(plannerMockImpl, calculateFrequency(Field(&moveBlock_t::steps, steps))).InSequence(seq).WillOnce(Return(INVALID_BLOCK));
+    }
 };
 
+/* Pozycja liczy kroki przekazane do silnika, z kierunkiem. */
+TEST_F(PositionTesting, countsStepsWithDirection) {
+    expectMotions( -8 , VALID_BLOCK , 4 );          /* 4 x 2 kroki wstecz */
+    nemaEngine.move( moveBlock_t{ -8 } );
+    EXPECT_EQ( nemaEngine.position() , -8 );
 
-class MOCKtask{
-public:
-    inline static bool stop  { false };
-    inline static bool running { false } ;
-    inline static uint8_t mess { 0 } ;
-    void (*taskFunc)( void*arg ) { nullptr };
-    void * arg { nullptr } ;
-    
-    static uint32_t MAX_DELAY ;  
+    expectMotions( 5 , motionBlock_t{ 100, 5, false } , 1 );
+    nemaEngine.move( moveBlock_t{ 5 } );
+    EXPECT_EQ( nemaEngine.position() , -3 );
+}
 
-    static  etl::optional< MOCKtask > createTask( void (*task)(void*arg) , void * arg ,  const uint32_t stackSize , const uint32_t priority ){  
-        MOCKtask tmp{} ;
+/* moveToCup() jedzie do pozycji: planner dostaje różnicę względem obecnej pozycji. */
+TEST_F(PositionTesting, moveToCupIsAbsolute) {
+    expectMotions( 33 , motionBlock_t{ 100, 33, false } , 1 );
+    nemaEngine.moveToCup( moveBlock_t{ 33 } );
+    EXPECT_EQ( nemaEngine.position() , 33 );
 
-        tmp.taskFunc = task ;
-        tmp.arg = arg ;
-        return tmp;
-    }
+    /* Z 33 do 100: 67 kroków naprzód. */
+    expectMotions( 67 , motionBlock_t{ 100, 67, false } , 1 );
+    nemaEngine.moveToCup( moveBlock_t{ 100 } );
+    EXPECT_EQ( nemaEngine.position() , 100 );
 
-    void notify( const uint8_t message ){  mess = message ; }
-    bool requestStop()  { 
-        
-        if ( taskCount1>= 10 ) return true; 
-        taskCount1++ ;  
-        std::cout << "Task:: requestStop() num : " << taskCount1<< std::endl ;
-        stop = false ;
-    }
-    bool join(){  while ( running){} ; return true;  }
+    /* Z powrotem do 0 ( czerwony kubek ): 100 kroków wstecz. */
+    expectMotions( -100 , motionBlock_t{ 100, 100, true } , 1 );
+    nemaEngine.moveToCup( moveBlock_t{ 0 } );
+    EXPECT_EQ( nemaEngine.position() , 0 );
+}
 
-    static bool stopRequested( const uint32_t token ){   
-        if ( taskCount2>= 10 ) return true ; 
-        std::cout << "Task stopRequested() num : "  << taskCount2 << std::endl ;
-        taskCount2 ++  ; 
-        return false  ; 
-    }
-    static bool waitForNotify( const uint32_t token , const uint32_t message , const uint32_t delay ){  
-        static auto count { 0 } ; 
-        if ( count >= 1 ) return false ;
-        count ++ ; 
-        std::cout << "MOCKtask : waitForNotify()  " << message << std::endl ;
-        return true ;
-    } 
-    static void waitMS(const uint32_t token , const  uint32_t ms ){  std::this_thread::sleep_for( std::chrono::milliseconds( ms ) ); } ;
+/* Nieskończony ruch idzie przez kolejkę plannera ( nie blokuje ), a stop() ustawia pozycję 0. */
+TEST_F(PositionTesting, infiniteMoveIsQueuedAndStopZeroes) {
+    expectMotions( 20 , motionBlock_t{ 100, 20, false } , 1 );
+    nemaEngine.move( moveBlock_t{ 20 } );
 
-    void _playTask(){  taskFunc( arg ) ;}
+    EXPECT_CALL(plannerMockImpl, calculateFrequency(_)).Times(0);
+    EXPECT_CALL(plannerMockImpl, enqueue(Field(&moveBlock_t::steps, std::numeric_limits<double>::infinity())));
+    nemaEngine.move( moveBlock_t{ std::numeric_limits<double>::infinity() } );
 
+    /* Najpierw zadanie ( nic już nie przekaże ), potem silnik i planner. */
+    testing::InSequence seq;
+    EXPECT_CALL(taskMockImpl, join()).WillOnce(Return(true));
+    EXPECT_CALL(stepperMockImpl, stop()).WillOnce(Return(true));
+    EXPECT_CALL(plannerMockImpl, stop()).WillOnce(Return(true));
+    nemaEngine.stop();
 
-};
+    EXPECT_EQ( nemaEngine.position() , 0 );
+}
 
-uint32_t MOCKtask::MAX_DELAY { 10000 } ;
+/* Zatrzymany silnik nie wykonuje ruchów. */
+TEST_F(PositionTesting, stoppedEngineIgnoresMoves) {
+    EXPECT_CALL(taskMockImpl, join()).WillOnce(Return(true));
+    EXPECT_CALL(stepperMockImpl, stop()).WillOnce(Return(true));
+    nemaEngine.stop();
 
-/*extern "C" void app_main(){
-    #define stepPin 0 
-    #define dirPin 1 
-    auto  planner { *MOCKplanner::create() } ; 
-    auto stepper { *MOCKstepper::create( stepPin , dirPin  ) };
-    etl::optional<MOCKtask> taskspace;  
+    EXPECT_CALL(plannerMockImpl, calculateFrequency(_)).Times(0);
+    EXPECT_CALL(plannerMockImpl, enqueue(_)).Times(0);
+    nemaEngine.moveToCup( moveBlock_t{ 50 } );
+    EXPECT_EQ( nemaEngine.position() , 0 );
+}
 
-    using NemaMOCK = Nema< MOCKplanner , MOCKstepper , MOCKtask >;
-    auto nemaEng { *NemaMOCK::create(stepPin , dirPin ,planner , stepper , taskspace  ) };
-    
-    moveBlock_t testMove1 { 50 } ;
-    moveInfo_t notQueInf { false , false } ;
-    moveInfo_t QueInf { false , true } ;
+/*-----------------------------------------------------------*/
 
-    nemaEng.start() ; 
-    std::cout << "-----  making move directly (without queue)  ----- " << std::endl ;
-    nemaEng.moveToCup( testMove1 ,  notQueInf ) ; // should do 10 times 
+/* Zadanie Nema: przekazuje ruchy z kolejki plannera do silnika, bez kręcenia się w miejscu. */
+using relayTask = NemaTesting;
 
-    plannerCount  =  0  ;
-    stepperCount = 0  ;
-    taskCount1 = 0  ;
-    taskCount2 = 0  ;
+TEST_F(relayTask, passesMotionsAndWaitsWhenEmpty) {
+    auto &execution = relayExecution();
+    testing::InSequence seq;
 
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(plannerMockImpl, recieve()).WillOnce(Return(VALID_BLOCK));
+    EXPECT_CALL(stepperMockImpl, enqueue(VALID_BLOCK));
 
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(plannerMockImpl, recieve()).WillOnce(Return(INVALID_BLOCK));
+    EXPECT_CALL(execution, waitMS(_));
 
-    std::cout << std::endl <<  " making move via queue ( spoofing dataRelayTask)  " << std::endl ;
-    //scenario where Planners queue is full and it is ready to be transfered via dataRelayTask ( we'll be simulationg it ) 
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(true));
 
-    nemaEng.moveToCup( testMove1 , QueInf) ;
-    
-    auto task = *taskspace ;
-
-    task.taskFunc( task.arg) ;  // dataRelayTask simulating
-
+    runRelay();
 }
