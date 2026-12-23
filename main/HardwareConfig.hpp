@@ -12,7 +12,8 @@
  * Hardware of the sorter: pins, motors, stepper drivers and the colour sensor. Everything that has to
  * change when the wiring or a part changes is here - the rest of the program only uses these names.
  *
- * Board: ESP32 DevKit V1 ( the "Dxx" labels on the board are GPIOxx ).
+ * Board: ESP32 DevKit V1 ( the "Dxx" labels on the board are GPIOxx ). For another ESP32 change the pins and
+ * STEP_GENERATOR here, for any other board see docs/other-boards.md.
  */
 namespace Hardware {
 
@@ -33,7 +34,7 @@ constexpr uint8_t MICROSTEPS { 1 };
 constexpr double STEPS_PER_REV { static_cast< double >( FULL_STEPS_PER_REV ) * MICROSTEPS };
 
 /* FastAccelStepper's pulse generator. I2S fails on this chip ( "get i2s object failed" ) ,
- * MCPWM + PCNT handles up to 6 engines. */
+ * MCPWM + PCNT handles up to 6 engines. Other chips may not have it , e.g. ESP32-C3: DRIVER_RMT. */
 constexpr FasDriver STEP_GENERATOR { DRIVER_MCPWM_PCNT };
 
 /* STEP / DIR pins of one engine's driver. */
