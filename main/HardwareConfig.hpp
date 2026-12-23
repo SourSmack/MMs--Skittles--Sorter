@@ -2,11 +2,14 @@
 
 #include <cstdint>
 #include "driver/gpio.h"
+#include "driver/i2c_types.h"
 #include "driver/uart.h"
+#include "etl/array.h"
 #include <FastAccelStepperEngine.h>
+#include "Tcs34725.hpp"
 
 /**
- * Hardware of the sorter: pins, motors, stepper drivers and the camera link. Everything that has to
+ * Hardware of the sorter: pins, motors, stepper drivers and the colour sensor. Everything that has to
  * change when the wiring or a part changes is here - the rest of the program only uses these names.
  *
  * Board: ESP32 DevKit V1 ( the "Dxx" labels on the board are GPIOxx ).
@@ -49,7 +52,17 @@ constexpr StepperPins SLIDE_ENGINE { GPIO_NUM_13 , GPIO_NUM_12 };
 
 /*-------------------------------- Sensors --------------------------------*/
 
-/* Camera ( PC running candy_color_detector.cpp ) through the DevKit's USB bridge - the same pins as the console:
+/* What sees the colour of a candy. */
+enum class ColorSensor : uint8_t {
+    camera ,        /* a) webcam and the program in pc/ */
+    tcs34725 ,      /* b) TCS34725 on the ESP32 , no PC */
+    own ,           /* c) your own sensor , see OwnColorSensor.hpp */
+};
+
+/* The one in use. */
+constexpr ColorSensor COLOR_SENSOR { ColorSensor::camera };
+
+/* a) Camera ( PC running candy_color_detector.cpp ) through the DevKit's USB bridge - the same pins as the console:
  * after the camera UART starts the ESP's logs no longer reach the PC. */
 constexpr uart_port_t CAMERA_UART { UART_NUM_1 };
 constexpr gpio_num_t  CAMERA_RX   { GPIO_NUM_3 };
@@ -69,6 +82,28 @@ inline uart_config_t cameraUartConfig()
     cfg.source_clk = UART_SCLK_DEFAULT;
     return cfg;
 }
+
+/* b) TCS34725. Give it 3.3 V: many boards pull SDA and SCL up to VIN. */
+constexpr i2c_port_num_t TCS34725_PORT    { I2C_NUM_0 };
+constexpr gpio_num_t     TCS34725_SDA     { GPIO_NUM_21 };
+constexpr gpio_num_t     TCS34725_SCL     { GPIO_NUM_22 };
+constexpr uint8_t        TCS34725_ADDRESS { 0x29 };
+
+/* What the TCS34725 sees in the closed chamber: red , green , blue. Not measured yet ( 0 ) - put each
+ * candy in and copy the numbers from the log , see docs/battery-version.md. "unknown" is the empty
+ * chamber. */
+inline constexpr etl::array< ColorReference , 6 > COLOR_REFERENCES {{
+    { "unknown" , 0 , 0 , 0 } ,
+    { "red"     , 0 , 0 , 0 } ,
+    { "orange"  , 0 , 0 , 0 } ,
+    { "yellow"  , 0 , 0 , 0 } ,
+    { "purple"  , 0 , 0 , 0 } ,
+    { "green"   , 0 , 0 , 0 } ,
+}};
+
+/* Largest difference to a reference ( red + green + blue ), above it the colour is "unknown". A first
+ * guess , not measured. */
+constexpr uint32_t COLOR_TOLERANCE { 60 };
 
 /* Slide's transoptor - not connected yet , TransoptorStub stands in for it ( esp_app_main.cpp ).
  * Its pins must not collide with the engines.

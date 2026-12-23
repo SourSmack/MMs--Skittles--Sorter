@@ -86,13 +86,23 @@ If the next candy is there, sorting begins. If not, the machine tries again, up 
 
 *All animations are rendered from the STL files in this repository. The candies are a physics simulation.*
 
-### With or without a PC
+### Three ways to see the colour
 
-| | Camera | Colour sensor |
-|---|---|---|
-| Sees the colour with | webcam and a PC | TCS34725 on the ESP32 |
-| Power | 12 V supply | battery |
-| State | described on this page | planned, see [battery version](docs/battery-version.md) |
+| | a) Camera | b) Colour sensor | c) Your own sensor |
+|---|---|---|---|
+| Sees the colour with | webcam and a PC | TCS34725 on the ESP32 | whatever you like |
+| Needs a PC | always | only to flash | only to flash |
+| What you do | start the [camera program](#camera-program) | wire it and [measure the colours](docs/battery-version.md#measure-the-colours) | write [two functions](docs/own-sensor.md) |
+| Setting | `ColorSensor::camera` | `ColorSensor::tcs34725` | `ColorSensor::own` |
+| State | the colours were tested with a real candy | the code builds and passes the tests, never tried with a real sensor | the template is ready |
+
+You choose with one line in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp), then build and flash:
+
+```cpp
+constexpr ColorSensor COLOR_SENSOR { ColorSensor::camera };
+```
+
+The camera is the default, and the rest of this page describes it. Without a PC the machine can also run from a [battery](docs/battery-version.md).
 
 ## What you need
 
@@ -113,7 +123,7 @@ If the next candy is there, sorting begins. If not, the machine tries again, up 
 | PLA filament | 1.2 kg | |
 | PETG filament | 125 g | for the [two parts](cad/README.md#strong-parts-in-petg) that have to be strong |
 
-You also need a PC with Linux. It runs the [camera program](#camera-program). For a machine without a PC see the [battery version](docs/battery-version.md).
+You also need a PC with Linux. It runs the [camera program](#camera-program). For a machine without a PC see the [three ways to see the colour](#three-ways-to-see-the-colour).
 
 ## Print the parts
 
@@ -240,7 +250,8 @@ Pins, step mode and the serial port are in [`main/HardwareConfig.hpp`](main/Hard
 
 ### Write your own camera program
 
-Any program that can write to a serial port can replace the one in `pc/`:
+Any program that can write to a serial port can replace the one in `pc/`. For a sensor connected to the ESP32 itself see [your own sensor](docs/own-sensor.md).
+
 
 - 115200 baud, 8N1, over the USB port of the ESP32
 - one colour per line, ended with `\n`, at most 32 characters
@@ -278,7 +289,7 @@ If something does not work, start here:
 | The discs turn and never stop | No candy was seen. Check that the funnel is not empty and that the green square of the [camera program](#camera-program) shows the candy. |
 | The discs turn, then everything stops | A candy is stuck, the camera program stopped sending or is [too slow](#start-up), or the start-up met too many purple candies. Press **EN** to start again. |
 | The carousel turns and never stops | Only with a real slot sensor: the flag does not block the light, or D25 or D26 has no contact. |
-| No more log messages after the start | That is normal. The camera link takes over the USB port. |
+| No more log messages after the start | With the camera that is normal. Its link takes over the USB port. |
 
 ## Inside the code
 
@@ -288,7 +299,7 @@ The sorter knows only C++20 concepts, never a concrete motor or sensor. Each one
 flowchart LR
     Sorter -->|discs| E1[Nema]
     Sorter -->|carousel| E2[Nema]
-    Sorter -->|colour| Camera
+    Sorter -->|colour| C[Camera, Tcs34725 or OwnColorSensor]
     Sorter -->|home position| Transoptor
     E1 --> P[ScurvePlanner]
     E1 --> S[FastAccelWrapper]
@@ -301,20 +312,22 @@ flowchart LR
 | `EngineConcept` | moves a motor to a position | `Nema` |
 | `PlannerConcept` | splits a move into smooth speed steps | `ScurvePlanner` |
 | `StepperConcept` | makes the step pulses | `FastAccelWrapper` |
-| `SignallingSensorConcept` | tells the colour of the candy | `Camera` |
+| `SignallingSensorConcept` | tells the colour of the candy | `Camera`, `PolledColorSensor` |
+| `ColorReaderConcept` | reads one colour, for `PolledColorSensor` | `Tcs34725`, `OwnColorSensor` |
 | `ObstructionSensorConcept` | finds the home position | `Transoptor` |
 | `TaskConcept` | runs a task that can be stopped cleanly | `Mission` |
 | `EventGroupConcept` | signals between tasks | `FreeRTOSEventGroup` |
 
 ```text
-main/                     ESP32 firmware: the sorter, its cups, pins and app_main
+main/                     ESP32 firmware: the sorter, its cups, pins and app_main,
+                          the choice of the colour sensor and the template for your own
 components/motorControl/  Nema, ScurvePlanner, FastAccelWrapper
-components/sensors/       Camera, Transoptor
+components/sensors/       Camera, Tcs34725, Transoptor
 components/external/      downloads the libraries
 tests/                    GoogleTest, runs on Linux without a board
 pc/                       the camera program for the PC
 cad/                      STL files, Bambu Lab projects and the assembly guide
-docs/                     pictures, and the plan for the battery version
+docs/                     pictures, the battery version and your own sensor
 ```
 
 ### Tests
@@ -333,7 +346,7 @@ idf.py build
 - [ ] **A test on the real machine.** The [start-up](#start-up) and the new sorting loop passed the software tests and a physics simulation with the printed parts, but they have not run on the machine yet.
 - [ ] **Slot sensor.** It is ordered. The class and the printed parts are ready, see [Slot sensor](#slot-sensor). Until then you set the carousel by hand.
 - [ ] **Purple.** The camera program knows red, orange, yellow, green, blue and brown, but not purple. It takes a purple candy for an empty chamber. The candy lands in the sixth cup, the purple cup stays empty, and the start-up has to measure again.
-- [ ] **Battery version.** Adapter B holds a TCS34725 colour sensor, but there is no driver for it, see [battery version](docs/battery-version.md).
+- [ ] **Colour sensor and battery.** The code for the TCS34725 is written from its datasheet, but nobody has connected a real one yet. Its colours have to be measured in the machine, see [battery version](docs/battery-version.md).
 
 ## Thanks
 

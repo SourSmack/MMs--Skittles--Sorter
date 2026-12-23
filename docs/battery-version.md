@@ -3,7 +3,7 @@
 This version works without a PC. A TCS34725 colour sensor looks at the candy, and a battery feeds the motors and the ESP32.
 
 > [!IMPORTANT]
-> This is a plan, not a finished build. The printed parts exist, but the firmware has no driver for the sensor yet and nothing here was tested on the machine. The run times are calculated.
+> Nobody has built this version yet. The printed parts and the code exist, but the code was only tested without a real sensor, and the colours still have to be [measured](#measure-the-colours). The run times are calculated.
 
 | | Camera version | Battery version |
 |---|---|---|
@@ -11,7 +11,7 @@ This version works without a PC. A TCS34725 colour sensor looks at the candy, an
 | Needs a PC | always | only to flash the firmware |
 | Power | 12 V supply, USB from the PC | 15 V battery |
 | Printed adapter | [A](../cad/README.md#what-to-print) | [B](../cad/README.md#adapter-b-colour-sensor) |
-| Firmware | in this repository | [driver missing](#what-the-firmware-needs) |
+| Setting in the firmware | `ColorSensor::camera` | [`ColorSensor::tcs34725`](#switch-the-firmware) |
 
 The motors, the drivers, the slot sensor and all other printed parts stay the same.
 
@@ -62,7 +62,7 @@ New compared with the [camera version](../README.md#wiring):
 - Give the sensor 3.3 V, not 5 V. On many boards SDA and SCL are pulled up to VIN, and the pins of the ESP32 only take 3.3 V.
 - Set the converter to 5 V **before** you connect the ESP32.
 - Switch the battery off before you plug in USB. Not every ESP32 board keeps the two supplies apart.
-- D21 and D22 are only a suggestion. No code uses them yet.
+- You can change D21 and D22 in [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp).
 
 ## Battery
 
@@ -86,16 +86,39 @@ The motors in the [parts list](../README.md#what-you-need) have 30 Ω coils. To 
 
 Use capacitors for at least 25 V at the drivers, or 35 V with a 4S pack.
 
-## What the firmware needs
+## Switch the firmware
 
-The sorter knows only the concept `SignallingSensorConcept` from [`main/ConceptsConfig.hpp`](../main/ConceptsConfig.hpp), so the sensor can replace the camera without a change in `Sorter`:
+In [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp) choose the sensor, and in [`main/esp_app_main.cpp`](../main/esp_app_main.cpp) set `MOTOR_TEST` to `0`:
 
-- [ ] A class for the TCS34725 that meets the concept. It reads the sensor over I²C (address `0x29`), names the colour and offers it as a text message, just like `Camera`.
-- [ ] The same words as the camera program: `red`, `orange`, `yellow`, `purple`, `green`, and `unknown` for an empty chamber. The [start-up](../README.md#start-up) needs that last one.
-- [ ] A new message after every measurement, with `inputDetectedBit` set. The sorter waits for fresh messages.
-- [ ] Reference values, measured in the closed chamber with one candy of each colour and with no candy. Compare red, green and blue divided by the clear channel, so that the brightness does not matter.
-- [ ] In [`main/esp_app_main.cpp`](../main/esp_app_main.cpp) the new class in place of `CameraType`, and its pins in [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp).
+```cpp
+constexpr ColorSensor COLOR_SENSOR { ColorSensor::tcs34725 };
+```
 
-An integration time of about 50 ms is a good start. The sensor can do 2.4 to 614 ms ([datasheet](https://cdn-shop.adafruit.com/datasheets/TCS34725.pdf)).
+Then build and flash. The camera program is not needed any more, and it must be closed because it uses the same USB port.
 
-There is also a bonus: without the camera the USB port stays free, so you can read the log messages while the machine runs.
+## Measure the colours
+
+The sensor does not know your candies yet. As long as the table is empty, every candy is `unknown` and the discs search without end.
+
+1. Switch the battery (or the 12 V) **off** and power the ESP32 over USB. The motors stay still this way.
+2. With the [slot sensor](../README.md#slot-sensor) connected, turn the carousel by hand until its flag is in the sensor. Before that the firmware does not read the colour.
+3. Open the log with `idf.py -p /dev/ttyUSB0 monitor`. Once a second it shows a line like this:
+
+   ```text
+   TCS34725: red 512 , green 301 , blue 187 -> unknown ( brightness 8120 of 21504 )
+   ```
+
+4. Close the machine as for sorting. Write down the three numbers for the empty chamber, then for one candy of each colour. The numbers above are only an example.
+5. Put them into `COLOR_REFERENCES` in [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp). The first row, `unknown`, is the empty chamber. A row with zeros is ignored.
+6. Build, flash and put the candies in again. Now the log must show the right names. You can ignore the error messages in between: the start-up gives up because the motors have no power.
+
+If something is off:
+
+| What you see | What to do |
+|---|---|
+| `no answer` in the log | Check VIN, GND, SDA and SCL. |
+| The brightness is at the end of its range | Lower the gain in [`Tcs34725.hpp`](../components/sensors/include/Tcs34725.hpp). |
+| A candy is often `unknown` | Raise `COLOR_TOLERANCE` a little. |
+| The empty chamber gets a colour | Lower `COLOR_TOLERANCE`. Turn the discs by hand and check the empty chamber again with a hole under the sensor. |
+
+The sensor measures for about 50 ms ([datasheet](https://cdn-shop.adafruit.com/datasheets/TCS34725.pdf)). Only the shares of red, green and blue count, not the brightness.
