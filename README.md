@@ -352,8 +352,8 @@ flowchart LR
 
 ```text
 main/                     the start of the firmware: app_main and the table of cups
-main/config/              pins, motors and the choice of the colour sensor
-main/app/                 creates the chosen colour sensor
+main/config/              the hardware: pins, motors, the choice of the colour sensor
+                          and the code that creates it
 components/dto/           plain data: a move, a cup, a colour, a message
 components/model/         the machine: its cups, its discs, the status of the sorter
 components/interfaces/    what a motor, a sensor or a task must be able to do
