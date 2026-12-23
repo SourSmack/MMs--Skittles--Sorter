@@ -74,13 +74,15 @@ Before the first candy the machine finds out where everything stands.
 
 | The discs turn | Until |
 |---|---|
-| in quick turns of 12.6° | a candy lies in the chamber |
+| without a pause, 36° per second | the camera sees a candy in the chamber |
 | 1.8° at a time | the candy falls out, so there is a hole right here |
-| once, by a quick 21.6° | the next candy should lie in the chamber |
+| once, by a quick 25.2° | the next candy should lie in the chamber |
 
-If the next candy is there and the turns fit the 36° between two holes, sorting begins. If not, the machine tries again, up to eight times. The candies it sees go to the right cups. A few candies can still drop through unseen before sorting begins (up to four in the simulation), and they land in whatever cup is under the chute.
+If the next candy is there, sorting begins. If not, the machine tries again, up to eight times.
 
-**Why are candies only fetched in quick turns?** In a slow turn the upper hole lets the candy go while the lower hole is still partly open. The candy then drops straight through both discs.
+**How fast must the camera be?** At 36° per second a candy lies in the chamber for about half a second. In that time the camera has to see it and the discs have to stop. In the simulation this always worked with up to 0.35 s in total. If the discs stop too late, the candy lands in whatever cup is under the chute, and the discs search again. After eight such candies the machine stops with an error.
+
+**Why does the search not go slower?** In a slow turn the upper hole lets the candy go while the lower hole is still partly open. The candy then drops straight through both discs.
 
 *All animations are rendered from the STL files in this repository. The candies are a physics simulation.*
 
@@ -213,7 +215,7 @@ The green square in the preview must show only the candy, without the walls or t
 
 **3. Set the carousel.** Skip this if the [slot sensor](#slot-sensor) is connected. With the 12 V off, turn the carousel by hand until the red cup is under the chute. The firmware counts all cups from there.
 
-**4. Start.** Fill the funnel, switch on the 12 V and start the [camera program](#camera-program). Then press **EN** on the ESP32. The [start-up](#start-up) runs first: the discs turn in quick and small steps for about half a minute. After that the sorting loop begins.
+**4. Start.** Fill the funnel, switch on the 12 V and start the [camera program](#camera-program). Then press **EN** on the ESP32. The [start-up](#start-up) runs first: the discs turn until the camera sees a candy, then in small steps until it falls out. After that the sorting loop begins.
 
 > [!TIP]
 > Start with a few candies that are not purple. The camera program does not know purple and takes such a candy for an empty chamber. The start-up notices this and measures again, but it gives up after eight tries.
@@ -273,8 +275,8 @@ If something does not work, start here:
 | The motor stalls when it goes faster | Mine ran at 1200 steps/s without load and stalled at 1500. |
 | The ESP32 does not start while the drivers have power | D12 has to be low during start-up. Check that the driver does not pull it up. |
 | Flashing fails or stops half-way | Close the camera program, it uses the same USB port. Use `-b 115200`. If it still fails, just try again. |
-| The discs turn in short moves and never stop | No candy was seen. Check that the funnel is not empty and that the green square of the [camera program](#camera-program) shows the candy. |
-| The discs turn, then everything stops | A candy is stuck, the camera program stopped sending, or the start-up saw too many purple candies. Press **EN** to start again. |
+| The discs turn and never stop | No candy was seen. Check that the funnel is not empty and that the green square of the [camera program](#camera-program) shows the candy. |
+| The discs turn, then everything stops | A candy is stuck, the camera program stopped sending or is [too slow](#start-up), or the start-up met too many purple candies. Press **EN** to start again. |
 | The carousel turns and never stops | Only with a real slot sensor: the flag does not block the light, or D25 or D26 has no contact. |
 | No more log messages after the start | That is normal. The camera link takes over the USB port. |
 
