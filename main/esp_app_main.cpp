@@ -38,7 +38,7 @@ struct NemaBehaviour : DefaultMissionBehaviourBundle { using FromMission = NemaF
 using NemaTaskType   = Mission< DefaultMissionPlatformBundle , NemaBehaviour >;
 using EngineType     = Nema<PlannerType, StepperType, NemaTaskType>;
 
-/* Camera , TCS34725 or your own sensor: chosen with Hardware::COLOR_SENSOR. */
+/* Camera , TCS34725 or a custom sensor: chosen with Hardware::COLOR_SENSOR. */
 using ColorSensorType = ColorSensorOption< Hardware::COLOR_SENSOR >;
 
 using genericSorter = Sorter<
@@ -79,8 +79,8 @@ struct UserHardwareConfiguration
  */
 bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional< genericSorter > &sorter );
 
-/* TEMPORARY hardware test: 1 = only turns the top engine 200 pulses at a time ( FastAccelStepper's own
- * ramp, no planner / Nema / Sorter ), 0 = normal sorter. Remove after the test. */
+/* Hardware test: 1 = only turns the top engine without end ( FastAccelStepper's own ramp, no planner /
+ * Nema / Sorter ), 0 = normal sorter. */
 #define MOTOR_TEST 1
 
 #if MOTOR_TEST
@@ -92,7 +92,7 @@ static constexpr uint32_t LOG_PERIOD_MS { 1000 };
 /* Connects one engine straight through FastAccelStepper ( no planner / Nema / Sorter ). */
 static FastAccelStepper *connectEngine( FastAccelStepperEngine &engine, Hardware::StepperPins pins )
 {
-    /* A floating step pin can crash FastAccelStepper's init ( see FastAccelWrapper.cpp ). */
+    /* The step pin is driven low before connecting, see FastAccelWrapper.cpp. */
     gpio_reset_pin( pins.step );
     gpio_set_direction( pins.step , GPIO_MODE_OUTPUT );
     gpio_set_level( pins.step , 0 );
@@ -149,15 +149,12 @@ extern "C" void app_main(void)
 
         ESP_LOGE("ERROR", "Peripherals error accured: %u", static_cast<unsigned>(static_cast<uint16_t>(status.rawMask)));
         sorter.stopSorting();
-        /*
-         whole device reset routine
-         either hand reset or automatic routine for reset
-         */
+        /* Place for a reset of the whole device, by hand or automatic. */
         break;
     }
 
     while (true){
-        /* MAIN LOOP SOMEHOW ESCAPED */
+        /* Reached only after the sorter was stopped. */
         ESP_LOGE("APP_MAIN", "Program somehow run away");
         vTaskDelay( pdMS_TO_TICKS(1000) );
     }

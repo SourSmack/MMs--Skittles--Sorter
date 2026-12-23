@@ -1,4 +1,4 @@
-/* Czujniki koloru czytane przez ESP32: TCS34725 i własny czujnik użytkownika ( PolledColorSensor ). */
+/* Colour sensors read by the ESP32: the TCS34725 and a custom sensor ( PolledColorSensor ). */
 #include <map>
 #include <string>
 #include <vector>
@@ -16,7 +16,7 @@ using ::testing::Return;
 
 namespace {
 
-/* Rejestry układu w pamięci testu: adres bez bitów komendy -> wartość. */
+/* Registers of the chip in the memory of the test: address without the command bits -> value. */
 struct FakeChip {
     std::map< uint8_t , uint8_t > registers { { 0x12 , 0x44 } };
     std::vector< std::pair< uint8_t , uint8_t > > writes;
@@ -37,13 +37,13 @@ struct FakeChip {
 struct FakeRegisters {
     bool open() { return chip.opens; }
     bool write( const uint8_t reg , const uint8_t value ) {
-        EXPECT_TRUE( reg & 0x80 ) << "każdy adres idzie z bitem komendy";
+        EXPECT_TRUE( reg & 0x80 ) << "every address goes with the command bit";
         if ( chip.answers ) chip.writes.emplace_back( reg & 0x1F , value );
         return chip.answers;
     }
     bool read( const uint8_t reg , etl::span< uint8_t > data ) {
         EXPECT_TRUE( reg & 0x80 );
-        /* Bez autoinkrementacji układ powtarza ten sam rejestr. */
+        /* Without auto-increment the chip repeats the same register. */
         const bool increment = reg & 0x20;
         for ( size_t i { 0 } ; i < data.size() ; ++i ) data[ i ] = chip.registers[ ( reg & 0x1F ) + ( increment ? i : 0 ) ];
         return chip.answers;
@@ -55,7 +55,7 @@ constexpr etl::array< ColorReference , 4 > references {{
     { "unknown" , 333 , 333 , 333 } ,
     { "red"     , 700 , 150 , 150 } ,
     { "purple"  , 400 , 200 , 400 } ,
-    { "green"   , 0 , 0 , 0 } ,           /* jeszcze niezmierzony */
+    { "green"   , 0 , 0 , 0 } ,           /* not measured */
 }};
 
 using Chip = Tcs34725< FakeRegisters >;
@@ -73,14 +73,14 @@ protected:
     Chip sensor { references , 60 };
 };
 
-/* Zasilanie, przerwa co najmniej 2.4 ms i dopiero pomiar ( nota katalogowa, tabela 5 ). */
+/* Power on, a break of at least 2.4 ms, only then the measurement ( datasheet, table 5 ). */
 TEST_F( Tcs34725Test , turnOnPowersBeforeMeasuring ){
     ASSERT_TRUE( sensor.turnOn() );
     ASSERT_GE( chip.writes.size() , 2u );
     EXPECT_EQ( chip.writes[ chip.writes.size() - 2 ] , std::make_pair( uint8_t{ 0x00 } , uint8_t{ 0x01 } ) );
     EXPECT_EQ( chip.writes.back() , std::make_pair( uint8_t{ 0x00 } , uint8_t{ 0x03 } ) );
     ASSERT_EQ( chip.waits.size() , 1u );
-    EXPECT_GE( chip.waits[ 0 ] , 10u );     /* krócej niż tick FreeRTOS-a to żadna przerwa */
+    EXPECT_GE( chip.waits[ 0 ] , 10u );     /* shorter than a FreeRTOS tick is no break at all */
 }
 
 TEST_F( Tcs34725Test , disconnectedSensorDoesntTurnOn ){
@@ -92,7 +92,7 @@ TEST_F( Tcs34725Test , disconnectedSensorDoesntTurnOn ){
     EXPECT_FALSE( sensor.turnOn() );
 }
 
-/* Kanały są 16-bitowe, młodszy bajt pierwszy; jasność nie ma znaczenia. */
+/* The channels have 16 bits, low byte first. The brightness doesn't matter. */
 TEST_F( Tcs34725Test , namesTheNearestColorAtAnyBrightness ){
     for ( const uint16_t brightness : { 1 , 3 , 20 } ) {
         chip.measure( 1000 * brightness , 710 * brightness , 145 * brightness , 145 * brightness );
@@ -104,7 +104,7 @@ TEST_F( Tcs34725Test , namesTheNearestColorAtAnyBrightness ){
     }
 }
 
-/* Daleko od każdego wzorca, ciemność i niezmierzony wzorzec ( same zera ) to "unknown". */
+/* A colour far from every reference, darkness and a reference without a measurement ( all 0 ) give "unknown". */
 TEST_F( Tcs34725Test , otherColorsAreUnknown ){
     chip.measure( 1000 , 150 , 700 , 150 );
     EXPECT_EQ( *sensor.readColor() , "unknown" );
@@ -112,7 +112,7 @@ TEST_F( Tcs34725Test , otherColorsAreUnknown ){
     EXPECT_EQ( *sensor.readColor() , "unknown" );
 }
 
-/* Największe wartości nie przepełniają obliczeń. */
+/* The largest values don't overflow the calculation. */
 TEST_F( Tcs34725Test , brightestValuesFit ){
     chip.measure( 65535 , 65535 , 14043 , 14043 );
     EXPECT_EQ( *sensor.readColor() , "red" );
@@ -124,7 +124,7 @@ TEST_F( Tcs34725Test , unfinishedMeasurementIsAFailure ){
     EXPECT_FALSE( sensor.readColor() );
 }
 
-/* Wspólna część: czytnik sterowany testem. */
+/* Common part: a reader controlled by the test. */
 struct ScriptedReader {
     static constexpr uint32_t PERIOD_MS { 50 };
     static inline std::vector< etl::optional< etl::string_view > > colors;
@@ -149,7 +149,7 @@ protected:
         testing::Mock::VerifyAndClearExpectations( &staticMethodsTaskMOCK );
         testing::Mock::VerifyAndClearExpectations( &taskMockImpl );
     }
-    /* Uruchamia zadanie na `readings` odczytów. */
+    /* Runs the task for `readings` readings. */
     int left { 0 };
     void run( const int readings ) {
         left = readings;
@@ -179,7 +179,7 @@ TEST_F( PolledColorSensorTesting , tooLongNameIsCut ){
     EXPECT_EQ( text() , "0123456789abcdef" );
 }
 
-/* Dwa błędy z rzędu nie przeszkadzają, trzeci kończy zadanie i zgłasza awarię. */
+/* Two failures in a row are ignored, the third ends the task and signals the failure. */
 TEST_F( PolledColorSensorTesting , givesUpAfterThreeFailuresInARow ){
     ScriptedReader::colors = { etl::nullopt , etl::nullopt , etl::string_view{ "red" } , etl::nullopt , etl::nullopt , etl::string_view{ "green" } };
     run( 6 );
@@ -193,7 +193,7 @@ TEST_F( PolledColorSensorTesting , givesUpAfterThreeFailuresInARow ){
     EXPECT_EQ( ScriptedReader::next , 3u );
 }
 
-/* Zadanie, które się poddało, trzeba dołączyć przed ponownym startem. Działające zostaje w spokoju. */
+/* A task that gave up has to be joined before the next start. A running one is left alone. */
 TEST_F( PolledColorSensorTesting , listenStartsOnlyAStoppedSensor ){
     testing::InSequence sequence;
     EXPECT_CALL( taskMockImpl , isRunning() ).WillOnce( Return( false ) );

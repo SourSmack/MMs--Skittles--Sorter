@@ -35,7 +35,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/grotius-cnc/s-curve-motion-planning.git
     GIT_TAG        main
     GIT_SHALLOW    TRUE
-    # replaces the STL in scurve with ETL - std::cout alone pulled ~150 KB of iostream / locale
+    # replaces the STL in scurve with ETL - std::cout alone adds ~150 KB of iostream / locale
     PATCH_COMMAND  ${CMAKE_COMMAND} -DPATCH_HASH=${scurve_patch_hash} -P ${CMAKE_CURRENT_LIST_DIR}/patch_scurve.cmake
 )
 

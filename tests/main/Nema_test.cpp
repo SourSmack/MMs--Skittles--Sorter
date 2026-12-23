@@ -15,7 +15,7 @@ protected:
     const motionBlock_t VALID_BLOCK { 1, 2, true };
     const motionBlock_t INVALID_BLOCK { 0, 0, false };
 
-    /* Zadanie Nema jest prywatne - fixture jest przyjacielem, testy ( klasy pochodne ) już nie. */
+    /* Nema's task is private: the fixture is a friend, the tests ( derived classes ) are not. */
     auto &relayExecution() { return nemaEngine.task.execution; }
     void runRelay() { nemaEngine.task.runEntry(); }
 
@@ -68,7 +68,7 @@ TEST_F(moveToCup, HappyPathNotEnqueue) {
 
     EXPECT_CALL(plannerMockImpl, stop()).Times(1);
 
-    /* Kod wykonuje na przemian: calculateFrequency -> enqueue, aż do niepoprawnego bloku. */
+    /* calculateFrequency and enqueue alternate until an empty block. */
     for (int i = 0; i < 4; ++i) {
         EXPECT_CALL(plannerMockImpl, calculateFrequency(_)).WillOnce(Return(VALID_BLOCK));
         EXPECT_CALL(stepperMockImpl, enqueue(VALID_BLOCK));
@@ -81,7 +81,7 @@ TEST_F(moveToCup, HappyPathNotEnqueue) {
 
 /*-----------------------------------------------------------*/
 
-/* Pozycja silnika: move() względny, moveTo() / moveToCup() bezwzględny. */
+/* Position of the engine: move() is relative, moveTo() / moveToCup() are absolute. */
 using ::testing::Field;
 using ::testing::AnyNumber;
 
@@ -100,7 +100,7 @@ protected:
         nemaEngine.start();
     }
 
-    /* Ruch, po którym planner oddaje `count` razy `block`, a potem koniec. */
+    /* A move for which the planner returns `block` `count` times, then the end. */
     void expectMotions( const double steps , const motionBlock_t block , const int count ) {
         testing::Sequence seq;
         for (int i = 0; i < count; ++i)
@@ -109,9 +109,9 @@ protected:
     }
 };
 
-/* Pozycja liczy kroki przekazane do silnika, z kierunkiem. */
+/* The position counts the steps passed to the motor, with their direction. */
 TEST_F(PositionTesting, countsStepsWithDirection) {
-    expectMotions( -8 , VALID_BLOCK , 4 );          /* 4 x 2 kroki wstecz */
+    expectMotions( -8 , VALID_BLOCK , 4 );          /* 4 x 2 steps backwards */
     nemaEngine.move( moveBlock_t{ -8 } );
     EXPECT_EQ( nemaEngine.position() , -8 );
 
@@ -120,24 +120,24 @@ TEST_F(PositionTesting, countsStepsWithDirection) {
     EXPECT_EQ( nemaEngine.position() , -3 );
 }
 
-/* moveToCup() jedzie do pozycji: planner dostaje różnicę względem obecnej pozycji. */
+/* moveToCup() goes to a position: the planner gets the difference to the current one. */
 TEST_F(PositionTesting, moveToCupIsAbsolute) {
     expectMotions( 33 , motionBlock_t{ 100, 33, false } , 1 );
     nemaEngine.moveToCup( moveBlock_t{ 33 } );
     EXPECT_EQ( nemaEngine.position() , 33 );
 
-    /* Z 33 do 100: 67 kroków naprzód. */
+    /* From 33 to 100: 67 steps forward. */
     expectMotions( 67 , motionBlock_t{ 100, 67, false } , 1 );
     nemaEngine.moveToCup( moveBlock_t{ 100 } );
     EXPECT_EQ( nemaEngine.position() , 100 );
 
-    /* Z powrotem do 0 ( czerwony kubek ): 100 kroków wstecz. */
+    /* Back to 0 ( red cup ): 100 steps backwards. */
     expectMotions( -100 , motionBlock_t{ 100, 100, true } , 1 );
     nemaEngine.moveToCup( moveBlock_t{ 0 } );
     EXPECT_EQ( nemaEngine.position() , 0 );
 }
 
-/* Nieskończony ruch idzie przez kolejkę plannera ( nie blokuje ), a stop() ustawia pozycję 0. */
+/* An infinite move goes through the planner's queue ( doesn't block ), stop() sets the position to 0. */
 TEST_F(PositionTesting, infiniteMoveIsQueuedAndStopZeroes) {
     expectMotions( 20 , motionBlock_t{ 100, 20, false } , 1 );
     nemaEngine.move( moveBlock_t{ 20 } );
@@ -146,7 +146,7 @@ TEST_F(PositionTesting, infiniteMoveIsQueuedAndStopZeroes) {
     EXPECT_CALL(plannerMockImpl, enqueue(Field(&moveBlock_t::steps, std::numeric_limits<double>::infinity())));
     nemaEngine.move( moveBlock_t{ std::numeric_limits<double>::infinity() } );
 
-    /* Najpierw zadanie ( nic już nie przekaże ), potem silnik i planner. */
+    /* The task first ( it passes nothing more on ), then the motor and the planner. */
     testing::InSequence seq;
     EXPECT_CALL(taskMockImpl, join()).WillOnce(Return(true));
     EXPECT_CALL(stepperMockImpl, stop()).WillOnce(Return(true));
@@ -156,7 +156,7 @@ TEST_F(PositionTesting, infiniteMoveIsQueuedAndStopZeroes) {
     EXPECT_EQ( nemaEngine.position() , 0 );
 }
 
-/* Zatrzymany silnik nie wykonuje ruchów. */
+/* A stopped engine makes no moves. */
 TEST_F(PositionTesting, stoppedEngineIgnoresMoves) {
     EXPECT_CALL(taskMockImpl, join()).WillOnce(Return(true));
     EXPECT_CALL(stepperMockImpl, stop()).WillOnce(Return(true));
@@ -170,7 +170,7 @@ TEST_F(PositionTesting, stoppedEngineIgnoresMoves) {
 
 /*-----------------------------------------------------------*/
 
-/* Zadanie Nema: przekazuje ruchy z kolejki plannera do silnika, bez kręcenia się w miejscu. */
+/* Nema's task passes the motions of the planner's queue to the motor, without busy waiting. */
 using relayTask = NemaTesting;
 
 TEST_F(relayTask, passesMotionsAndWaitsWhenEmpty) {

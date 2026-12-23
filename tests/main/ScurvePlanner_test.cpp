@@ -17,7 +17,7 @@ using Planner = ScurvePlanner<moveBlock_t, TaskMOCK>;
 
 /*-----------------------------------------------------------*/
 
-/* Fixture Główne */
+/* Main fixtures */
 
 class ScurveTesting : public ::testing::Test {
 protected:
@@ -39,7 +39,7 @@ protected:
 
 /*-----------------------------------------------------------*/
 
-/* TESTY: start() */
+/* TESTS: start() */
 using StartTest = ScurveTesting;
 
 TEST_F(StartTest, failsWhenTaskIsAlreadyRunning) {
@@ -49,7 +49,7 @@ TEST_F(StartTest, failsWhenTaskIsAlreadyRunning) {
     EXPECT_FALSE(planner.start());
 }
 
-/* Krok 2: Wychodzi na `if ( !taskHandle.start() )` */
+/* Returns at `if ( !taskHandle.start() )` */
 TEST_F(StartTest, failsWhenTaskStartFails) {
     EXPECT_CALL(taskMockImpl, isRunning())
         .WillOnce(Return(false));
@@ -60,7 +60,7 @@ TEST_F(StartTest, failsWhenTaskStartFails) {
     EXPECT_FALSE(planner.start());
 }
 
-/* Krok 3: Przechodzi wszystkie warunki (sukces) */
+/* Passes all conditions (success) */
 TEST_F(StartTest, succeedsWhenTaskStartsSuccessfully) {
     EXPECT_CALL(taskMockImpl, isRunning())
         .WillOnce(Return(false));
@@ -73,10 +73,10 @@ TEST_F(StartTest, succeedsWhenTaskStartsSuccessfully) {
 
 /*-----------------------------------------------------------*/
 
-/* TESTY: stop() */
+/* TESTS: stop() */
 using StopTest = ScurveTesting;
 
-/* Krok 1: Wychodzi na `if ( !taskHandle.isRunning() )` */
+/* Returns at `if ( !taskHandle.isRunning() )` */
 TEST_F(StopTest, succeedsImmediatelyIfNotRunning) {
     EXPECT_CALL(taskMockImpl, isRunning())
         .WillOnce(Return(false));
@@ -84,7 +84,7 @@ TEST_F(StopTest, succeedsImmediatelyIfNotRunning) {
     EXPECT_TRUE(planner.stop());
 }
 
-/* Krok 2: Wychodzi na `if ( !taskHandle.join() )` */
+/* Returns at `if ( !taskHandle.join() )` */
 TEST_F(StopTest, failsIfTaskJoinFails) {
     EXPECT_CALL(taskMockImpl, isRunning())
         .WillOnce(Return(true));
@@ -95,7 +95,7 @@ TEST_F(StopTest, failsIfTaskJoinFails) {
     EXPECT_FALSE(planner.stop());
 }
 
-/* Krok 3: Przechodzi wszystkie warunki (sukces) */
+/* Passes all conditions (success) */
 TEST_F(StopTest, succeedsIfTaskJoinSucceeds) {
     EXPECT_CALL(taskMockImpl, isRunning())
         .WillOnce(Return(true));
@@ -108,10 +108,10 @@ TEST_F(StopTest, succeedsIfTaskJoinSucceeds) {
 
 /*-----------------------------------------------------------*/
 
-/* TESTY: pause() / resume() */
+/* TESTS: pause() / resume() */
 using ControlBitsTest = ScurveTesting;
 
-/* Bity pause/resume z domyślnego układu rodzic -> dziecko (fromMissionEvent). */
+/* The pause/resume bits of the default parent -> child layout (fromMissionEvent). */
 static uint32_t pauseBits()  { return fromMissionEvent::pauseMission.bits; }
 static uint32_t resumeBits() { return fromMissionEvent::resumeMission.bits; }
 
@@ -137,44 +137,44 @@ TEST_F(ControlBitsTest, resumeSucceedsIfNotifySucceeds) {
 
 /*-----------------------------------------------------------*/
 
-/* TESTY: enqueue() oraz obsługa MAXBUFFOR */
+/* TESTS: enqueue() and the limit MAXBUFFOR */
 using EnqueueTest = ScurveTesting;
 
-/* Test podstawowy: przyjęcie ruchu */
+/* Basic test: a move is accepted */
 TEST_F(EnqueueTest, successfullyQueuesMotion) {
     moveBlock_t motion{};
     EXPECT_TRUE(planner.enqueue(motion));
 }
 
-/* Test integracyjny bufora: zapełnianie krok po kroku */
+/* The buffer is filled step by step */
 TEST_F(EnqueueTest, fillsBufferAndRejectsExcess) {
     moveBlock_t motion{};
 
-    /* Zapełniamy do limitu (MAXBUFFOR = 64) */
+    /* Filled up to the limit (MAXBUFFOR = 64) */
     for (int i = 0; i < 64; ++i) {
-        EXPECT_TRUE(planner.enqueue(motion)) << "Powinno dodać element na indeksie " << i;
+        EXPECT_TRUE(planner.enqueue(motion)) << "Should add the element at index " << i;
     }
 
-    /* Bufor jest pełny, test pierwszego warunku w enqueue(): if(movesQ.full()) */
-    EXPECT_FALSE(planner.enqueue(motion)) << "Element 65 powinien zostać odrzucony!";
+    /* The buffer is full: the first condition of enqueue(), if(movesQ.full()) */
+    EXPECT_FALSE(planner.enqueue(motion)) << "Element 65 should be rejected";
 }
 
 /*-----------------------------------------------------------*/
 
-/* TESTY LOGIKI: Pętla Taska (Dzięki staticMethodsTaskMOCK wreszcie to możliwe!) */
+/* TESTS: the loop of the task ( with staticMethodsTaskMOCK ) */
 using TaskLoopTest = ScurveTesting;
 
-/* Testujemy, czy funkcja Taska zatrzyma się, gdy `stopRequested()` zwróci true */
+/* The task function ends when `stopRequested()` returns true */
 TEST_F(TaskLoopTest, taskExitsOnStopRequest) {
     auto& execution = this->execution();
-    /* Pętla sprawdza stopRequested() jako pierwsze - przy true kończy się od razu. */
+    /* The loop checks stopRequested() first and ends at once on true. */
     EXPECT_CALL(execution, stopRequested()).WillOnce(Return(true));
     EXPECT_CALL(execution, waitForMissionEvents(_, _)).Times(0);
 
     runTask();
 }
 
-/* Jedna iteracja z pustą kolejką: brak pauzy -> czekanie ( nie kręci się w miejscu ) -> stop. */
+/* One iteration with an empty queue: no pause -> a wait ( no busy loop ) -> stop. */
 TEST_F(TaskLoopTest, emptyQueueWaitsUntilStop) {
     auto& execution = this->execution();
     testing::InSequence seq;
@@ -186,16 +186,16 @@ TEST_F(TaskLoopTest, emptyQueueWaitsUntilStop) {
     runTask();
 }
 
-/* Ruch z kolejki: task liczy ruchy, recieve() oddaje je w kolejności, a na końcu pusty ruch. */
+/* A queued move: the task calculates the motions, recieve() returns them in order and an empty one at the end. */
 TEST_F(TaskLoopTest, queuedMoveComesOutOfRecieve) {
     auto& execution = this->execution();
     ASSERT_TRUE(planner.enqueue(moveBlock_t{ 10 }));
 
-    /* Odbiorca ( jak zadanie Nema ) zabiera ruchy, gdy task czeka na miejsce w kolejce. */
+    /* The receiver ( like Nema's task ) takes motions while the task waits for space in the queue. */
     uint32_t steps = 0;
     auto drain = [&] { while (auto motion = planner.recieve()) steps += motion.steps; };
 
-    /* Pierwszy obrót pobiera ruch, kolejne liczą plasterki ( dużo zapasu ) , potem stop. */
+    /* The first iteration takes the move, the next ones calculate the slices ( with a large margin ), then stop. */
     int turns = 0;
     EXPECT_CALL(execution, stopRequested()).WillRepeatedly(testing::Invoke([&] { return ++turns > 500; }));
     EXPECT_CALL(execution, waitForMissionEvents(_, _)).WillRepeatedly(Return(false));
@@ -205,15 +205,15 @@ TEST_F(TaskLoopTest, queuedMoveComesOutOfRecieve) {
     drain();
 
     EXPECT_EQ(steps, 10u);
-    EXPECT_FALSE(planner.recieve()) << "Pusta kolejka -> pusty ruch";
+    EXPECT_FALSE(planner.recieve()) << "Empty queue -> empty motion";
 }
 
 /*-----------------------------------------------------------*/
 
-/* TESTY: calculateFrequency() - ruchy dla kolejki FastAccelStepper */
+/* TESTS: calculateFrequency() - motions for the queue of FastAccelStepper */
 using MotionTest = ScurveTesting;
 
-/* Zbiera wszystkie ruchy jednego przesunięcia ( z limitem, gdyby się nie kończyło ). */
+/* Collects all motions of one move, up to a limit. */
 static std::vector<motionBlock_t> motionsOf(Planner &planner, const moveBlock_t &move, size_t limit = 100000) {
     std::vector<motionBlock_t> motions;
     while (motions.size() < limit) {
@@ -224,7 +224,7 @@ static std::vector<motionBlock_t> motionsOf(Planner &planner, const moveBlock_t 
     return motions;
 }
 
-/* Suma kroków równa długości ruchu, także po zaokrągleniu ( 33.33 kroku = 60° ). */
+/* The sum of the steps equals the length of the move, also after rounding ( 33.33 steps = 60° ). */
 TEST_F(MotionTest, stepsSumUpToTheMove) {
     for (const double length : { 33.0, 167.0, 200.0 / 6.0 , 1.0 }) {
         uint32_t steps = 0;
@@ -232,11 +232,11 @@ TEST_F(MotionTest, stepsSumUpToTheMove) {
             steps += motion.steps;
             EXPECT_FALSE(motion.dir);
         }
-        EXPECT_EQ(steps, static_cast<uint32_t>(std::lround(length))) << "Ruch " << length;
+        EXPECT_EQ(steps, static_cast<uint32_t>(std::lround(length))) << "Move " << length;
     }
 }
 
-/* Każdy ruch mieści się w limitach kolejki FastAccelStepper ( 16 bit ticks, 8 bit steps, >= 200 us ). */
+/* Every motion meets the limits of FastAccelStepper's queue ( 16-bit ticks, 8-bit steps, >= 200 us ). */
 TEST_F(MotionTest, motionsMeetQueueLimits) {
     const auto motions = motionsOf(planner, moveBlock_t{ 5000, 0, 20000, 30000, 0, 20000 });
     ASSERT_FALSE(motions.empty());
@@ -247,7 +247,7 @@ TEST_F(MotionTest, motionsMeetQueueLimits) {
     }
 }
 
-/* Ujemny ruch: kierunek wstecz, ta sama liczba kroków. */
+/* A negative move: backwards, the same number of steps. */
 TEST_F(MotionTest, negativeMoveGoesBackwards) {
     uint32_t steps = 0;
     for (const auto &motion : motionsOf(planner, moveBlock_t{ -67 })) {
@@ -257,32 +257,32 @@ TEST_F(MotionTest, negativeMoveGoesBackwards) {
     EXPECT_EQ(steps, 67u);
 }
 
-/* Ruch o 0 kroków ( np. do kubka, w którym już jesteśmy ) kończy się od razu. */
+/* A move of 0 steps ( e.g. to the current cup ) ends at once. */
 TEST_F(MotionTest, zeroMoveEndsAtOnce) {
     EXPECT_FALSE(planner.calculateFrequency(moveBlock_t{ 0 }));
 }
 
-/* Nieskończony ruch ( bazowanie ) nie kończy się: przyspiesza i ciągle daje kroki. */
+/* An infinite move ( homing ) doesn't end: it speeds up and keeps making steps. */
 TEST_F(MotionTest, infiniteMoveKeepsGoing) {
     const moveBlock_t spin{ std::numeric_limits<double>::infinity() };
     uint32_t steps = 0;
     for (int i = 0; i < 1000; ++i) {
         auto motion = planner.calculateFrequency(spin);
-        ASSERT_TRUE(motion) << "Skończył się po " << i << " ruchach";
+        ASSERT_TRUE(motion) << "Ended after " << i << " motions";
         steps += motion.steps;
     }
-    /* 1000 x 4 ms = 4 s: po rozpędzeniu ~200 kroków / s. */
+    /* 1000 x 4 ms = 4 s: ~200 steps / s after speeding up. */
     EXPECT_GT(steps, 400u);
 }
 
-/* Prędkość nie przekracza zadanej: w żadnym plasterku więcej kroków niż 200 / s * 4 ms + 1. */
+/* The speed stays within the given one: no slice has more steps than 200 / s * 4 ms + 1. */
 TEST_F(MotionTest, speedStaysAtTraversalSpeed) {
     for (const auto &motion : motionsOf(planner, moveBlock_t{ 1000 })) {
         EXPECT_LE(motion.steps, 2u);
     }
 }
 
-/* stop() porzuca rozpoczęty ruch - następny zaczyna się od nowa. */
+/* stop() drops the move in progress, the next one starts from the beginning. */
 TEST_F(MotionTest, stopDropsTheMoveInProgress) {
     EXPECT_CALL(taskMockImpl, isRunning()).WillOnce(Return(false));
     for (int i = 0; i < 50; ++i) planner.calculateFrequency(moveBlock_t{ 100 });

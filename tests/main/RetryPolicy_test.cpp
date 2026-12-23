@@ -4,7 +4,7 @@
 using Policy = Sync::RetryPolicy<>;
 using Action = Policy::Action;
 
-/* Błędy 1-3: ponów, 4: przeinstaluj sterownik ( ostatnia próba ), potem: poddaj się. */
+/* Failures 1-3: retry, 4: reinstall the driver ( last try ), then: give up. */
 TEST( RetryPolicyTest , retriesThreeTimesThenReinstallsThenGivesUp ){
     Policy policy ;
     EXPECT_EQ( policy.onFailure() , Action::retry ) ;
@@ -12,10 +12,10 @@ TEST( RetryPolicyTest , retriesThreeTimesThenReinstallsThenGivesUp ){
     EXPECT_EQ( policy.onFailure() , Action::retry ) ;
     EXPECT_EQ( policy.onFailure() , Action::reinstall ) ;
     EXPECT_EQ( policy.onFailure() , Action::giveUp ) ;
-    EXPECT_EQ( policy.onFailure() , Action::giveUp ) << "Po poddaniu się bez ponownej instalacji" ;
+    EXPECT_EQ( policy.onFailure() , Action::giveUp ) << "No reinstall after giving up" ;
 }
 
-/* Udana wiadomość pomiędzy błędami: licznik od zera, błędy nie są "pod rząd". */
+/* A successful message between failures starts the count again, the failures are not in a row. */
 TEST( RetryPolicyTest , successStartsCountAgain ){
     Policy policy ;
     policy.onFailure() ;
@@ -25,7 +25,7 @@ TEST( RetryPolicyTest , successStartsCountAgain ){
     EXPECT_EQ( policy.onFailure() , Action::retry ) ;
 }
 
-/* Sukces po przeinstalowaniu: kolejna seria może znów przeinstalować. */
+/* Success after a reinstall: the next series may reinstall again. */
 TEST( RetryPolicyTest , successAfterReinstallAllowsAnotherReinstall ){
     Policy policy ;
     for ( int i = 0 ; i < 3 ; ++i ) policy.onFailure() ;
@@ -35,7 +35,7 @@ TEST( RetryPolicyTest , successAfterReinstallAllowsAnotherReinstall ){
     EXPECT_EQ( policy.onFailure() , Action::reinstall ) ;
 }
 
-/* reset() po poddaniu się ( właściciel wznawia ręcznie ) - wszystko od początku. */
+/* reset() after giving up ( the owner restarts by hand ) starts everything over. */
 TEST( RetryPolicyTest , resetAfterGiveUpStartsOver ){
     Policy policy ;
     for ( int i = 0 ; i < 5 ; ++i ) policy.onFailure() ;
@@ -43,7 +43,7 @@ TEST( RetryPolicyTest , resetAfterGiveUpStartsOver ){
     EXPECT_EQ( policy.onFailure() , Action::retry ) ;
 }
 
-/* Inna liczba ponowień jako parametr szablonu. */
+/* Another number of retries as a template parameter. */
 TEST( RetryPolicyTest , maxRetriesIsConfigurable ){
     Sync::RetryPolicy< 1 > policy ;
     EXPECT_EQ( policy.onFailure() , Sync::RetryPolicy< 1 >::Action::retry ) ;

@@ -1,16 +1,12 @@
 //#include "../main/Sorter.hpp"
 /*
-g++ -std=c++23 -g Sorter_test.cpp -o Sorter_test 
-  -I$(pwd)/../components/libs/etl/include 
-  -I/home/sourish/esp-idf-v6.0.2/components/log/include/ 
-  -I/home/sourish/esp-idf-v6.0.2/components/freertos/config/include/freertos/ 
-  -I/home/sourish/esp-idf-v6.0.2/components/freertos/FreeRTOS-Kernel/include/freertos/  
-  -I/home/sourish/c++_libs/googletest/googlemock/include 
-  -I/home/sourish/c++_libs/googletest/googletest/include 
- g++ -std=c++23 -g Sorter_test.cpp -o Sorter_test -I$(pwd)/../components/libs/etl/include -I/home/sourish/esp-idf-v6.0.2/components/log/include/ -I/home/sourish/esp-idf-v6.0.2/components/freertos/config/include/freertos/ -I/home/sourish/esp-idf-v6.0.2/components/freertos/FreeRTOS-Kernel/include/freertos/ -I/home/sourish/c++_libs/googletest/googlemock/include -I/home/sourish/c++_libs/googletest/googletest/include
-
-  
-
+g++ -std=c++23 -g Sorter_test.cpp -o Sorter_test
+  -I$(pwd)/../components/libs/etl/include
+  -I$IDF_PATH/components/log/include/
+  -I$IDF_PATH/components/freertos/config/include/freertos/
+  -I$IDF_PATH/components/freertos/FreeRTOS-Kernel/include/freertos/
+  -I$GOOGLETEST_PATH/googlemock/include
+  -I$GOOGLETEST_PATH/googletest/include
 */
 #include "ConceptsConfig.hpp"
 #include <magic_enum.hpp>
@@ -34,16 +30,15 @@ protected:
 
     /*-----------------------------------------------------------*/
 
-    /* UWAGA: Zmienne poniżej inicjalizują się kaskadowo z góry na dół.
-     * Nie zmieniaj ich kolejności, bo wywoła to błąd kompilacji. */
+    /* The members below are initialised from top to bottom and use the ones above them, so their
+     * order has to stay. */
 
     EventGroupHandle_t eg{};
 
     /*-----------------------------------------------------------*/
 
     /* EVENT FLAGS
-     * Inicjalizujemy opcjonal dokładnie tak samo jak przez 'auto' w Twoim kodzie,
-     * a pod nim od razu tworzymy wygodną referencję. */
+     * Every mock is created as an optional, with a reference to it right below. */
     etl::optional<mockEventFlags> tmp_eventFlags = mockEventFlags::create(eg, (BIT_SLIDE_ENGINE_FINISHED | BIT_DISK_ENGINE_FINISHED));
     mockEventFlags& eventFlags = *tmp_eventFlags;
 
@@ -56,11 +51,11 @@ protected:
     etl::optional<PlannerMOCK> tmp_slidePlanner = PlannerMOCK::create();
     PlannerMOCK& slidePlanner = *tmp_slidePlanner;
 
-    /* EngMOCK używa wygenerowanych referencji, które są już bezpiecznie zainicjalizowane wyżej */
+    /* EngMOCK uses the references initialised above */
     etl::optional<mockEng> tmp_slideEng = mockEng::create(0, 0, slidePlanner, slideStepper);
     mockEng& slideEng = *tmp_slideEng;
 
-    SensorMOCK slideSensor{}; /* O ile ten Mock ma konstruktor bezargumentowy */
+    SensorMOCK slideSensor{};
 
     /*-----------------------------------------------------------*/
 
@@ -78,42 +73,42 @@ protected:
 
     /*-----------------------------------------------------------*/
 
-    /* GŁÓWNY OBIEKT (Sorter)
-     * Możemy przechować go w etl::optional i zbudować dopiero wewnątrz konstruktora,
-     * gdzie wszystkie referencje (np. slideEng, disksEng) na pewno są już ustalone. */
+    /* MAIN OBJECT (Sorter)
+     * Kept in etl::optional and constructed in the constructor of the fixture, where all references
+     * ( e.g. slideEng, disksEng ) are ready. */
     etl::optional< GenericSorter > sorter ;
 
-    /* Kubki co 60° ( 200 kroków / obrót ), jak w esp_app_main.cpp. */
+    /* Cups 60° apart ( 200 steps / revolution ), as in esp_app_main.cpp. */
     static constexpr CupsLayout layout {
         .stepsPerRevolution = 200 ,
         .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
         .unknownDegrees = 300 ,
     };
 
-    /* 10 otworów co 20 kroków, jak w esp_app_main.cpp. */
+    /* 10 holes, 20 steps apart, as in esp_app_main.cpp. */
     static constexpr DisksLayout disks { .stepsPerRevolution = 200 , .holes = 10 };
 
     SorterTesting() {
-        /* Konstrukcja głównego obiektu Sortera w miejscu */
+        /* The Sorter is constructed in place */
         sorter.emplace( eventFlags, slideEng, slideSensor, disksEng, disksSensor, layout, disks );
 
-        /* Silniki startują przed homingiem i po nim - poza kolejnością testów, chyba że test
-         * sprawdza start() wprost. */
+        /* The engines start before and after the homing. This is outside the order of the tests, unless
+         * a test checks start() itself. */
         ON_CALL( engMockImpl , start() ).WillByDefault( testing::Return( true ) );
         EXPECT_CALL( engMockImpl , start() ).Times( testing::AnyNumber() );
     }
 
-    /* Uruchamia funkcję zadania tak, jak związał ją Sorter (zadanie jest prywatne - fixture to friend). */
+    /* Runs the task function as the Sorter bound it (the task is private, the fixture is a friend). */
     void runTask() { sorter->sortingTask.runEntry(); }
     TaskMOCK::Execution &execution() { return sorter->sortingTask.execution; }
 
-    /* Gotowa kalibracja dysków - test sprawdza samo sortowanie. */
+    /* Ready calibration of the disks, for tests of the sorting alone. */
     void setCalibration( const double flush , const double fetch ) { sorter->calibration = DisksCalibration{ .measuredFlush = flush , .flush = flush , .fetch = fetch }; }
 
     static constexpr uint32_t EQUAL_MESSAGES { GenericSorter::EQUAL_MESSAGES };
 
-    /* Odczyt komory: chwila na zatrzymanie dysków, skasowanie starego sygnału i kilka zgodnych
-     * wiadomości kamery. Używać wewnątrz InSequence. */
+    /* Reading of the chamber: a wait until the disks stand still, the old signal cleared and several equal
+     * messages of the camera. For use inside InSequence. */
     void expectChamberRead( const SignallingSensorMOCK::message_t &message ) {
         using DisksEvents = EventGroupMockImpl<DummyGroup, DummyMember>;
         DisksEvents &events = eventGroupMockImpl<DummyGroup, DummyMember>;
@@ -135,7 +130,7 @@ protected:
 };
 
 inline std::ostream& operator<<(std::ostream& os, const sorterErrFlags& flags) {
-    /* Wypisujemy rawMask jako liczbę szesnastkową dla łatwego czytania bitów */
+    /* rawMask is printed as a hexadecimal number, so its bits are easy to read */
     constexpr auto names = magic_enum::enum_names< ErrCode >() ;
 
     if ( !static_cast<uint16_t>( flags.rawMask ) ){
@@ -189,14 +184,14 @@ TEST_F( sortSingleCandyTEST , EmptyMessageGoesToUnknownCup ){
     EXPECT_EQ( sorter->sortSingleCandy() , ErrCode::OK ) ;
 }
 
-/* Bez kalibracji nie wiadomo, o ile obrócić dyski - nic się nie rusza. */
+/* Without a calibration the turns of the disks are unknown: nothing moves. */
 TEST_F( sortSingleCandyTEST , withoutCalibrationNothingMoves ){
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) ).Times( 0 );
     EXPECT_CALL( engMockImpl , moveToCupImpl( _ , _ , _ ) ).Times( 0 );
     EXPECT_EQ( sorter->sortSingleCandy() , ErrCode::calibration ) ;
 }
 
-/* Kamera milczy - cukierek zostaje w komorze, zamiast trafić do kubka według starego koloru. */
+/* The camera is silent: the candy stays in the chamber and isn't sorted by an old colour. */
 TEST_F( sortSingleCandyTEST , silentCameraKeepsCandyInChamber ){
     setCalibration( 10 , 10 );
     EXPECT_CALL( staticMethodsTaskMOCK , waitMS( _ ) );
@@ -207,28 +202,28 @@ TEST_F( sortSingleCandyTEST , silentCameraKeepsCandyInChamber ){
     EXPECT_EQ( sorter->sortSingleCandy() , ErrCode::disksSensor ) ;
 }
 
-/* Układ kubków jak w esp_app_main.cpp ( 200 kroków / obrót , co 60° ). */
+/* Layout of the cups as in esp_app_main.cpp ( 200 steps / revolution , 60° apart ). */
 static constexpr CupsLayout testLayout {
     .stepsPerRevolution = 200 ,
     .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
     .unknownDegrees = 300 ,
 };
 
-/* Każdy kolor ma swój kubek: pozycja w krokach silnika, czerwony w pozycji 0. */
+/* Every colour has its own cup: the position in motor steps, red at position 0. */
 TEST( CupsLayoutTest , EveryColorHasItsOwnCup ){
     const char *colors[] { "red" , "orange" , "yellow" , "purple" , "green" } ;
     for ( size_t i { 0 } ; i < CupsLayout::COLOR_CUPS ; ++i )
         EXPECT_DOUBLE_EQ( testLayout.positionOf( colors[ i ] ).steps , i * 200.0 / 6.0 ) << colors[ i ] ;
 }
 
-/* Inny tekst ( także inna wielkość liter ) trafia do kubka na nieznane kolory. */
+/* Any other text ( also another letter case ) goes to the cup for unknown colours. */
 TEST( CupsLayoutTest , OtherTextGoesToUnknownCup ){
     EXPECT_DOUBLE_EQ( testLayout.unknownPosition().steps , 500.0 / 3.0 ) ;
     for ( const auto color : { "blue" , "Brown " , "unknown" , "" , "re" , "redd" , "Red" , "0" } )
         EXPECT_EQ( testLayout.positionOf( color ) , testLayout.unknownPosition() ) << color ;
 }
 
-/* Kroki na obrót skalują pozycje ( np. mikrokroki 1/2 ). */
+/* The steps per revolution scale the positions ( e.g. microsteps 1/2 ). */
 TEST( CupsLayoutTest , StepsPerRevolutionScales ){
     constexpr CupsLayout halfSteps {
         .stepsPerRevolution = 400 ,
@@ -239,7 +234,7 @@ TEST( CupsLayoutTest , StepsPerRevolutionScales ){
     EXPECT_DOUBLE_EQ( halfSteps.unknownPosition().steps , 1000.0 / 3.0 ) ;
 }
 
-/* Bazowanie kręci bez końca, kubek w pozycji 0 to zwykły ruch. */
+/* The homing spins without end, a cup at position 0 is a normal move. */
 TEST( CupsLayoutTest , SpinForeverIsInfinite ){
     EXPECT_TRUE( std::isinf( spinForever.steps ) ) ;
     EXPECT_FALSE( std::isinf( testLayout.positionOf( "red" ).steps ) ) ;
@@ -253,14 +248,14 @@ TEST_F( startSortingTest , HappyPath){
 }
 
 
-/* Homing wyłącza czujnik dysków - przed każdym cukierkiem listenIT() włącza go ponownie ( gdy
- * już działa, nic nie zmienia ). Oba przebiegi w jednym teście, bo homing wykonuje się tylko raz na cały
- * program - ten test musi być pierwszym, który uruchamia zadanie. */
+/* The homing turns the disks sensor off, listenIT() turns it on again before every candy ( no effect when
+ * it already runs ). Both runs are in one test, because the homing is made only once per program: this
+ * test has to be the first one that runs the task. */
 TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     setCalibration( 10 , 10 );
     testing::InSequence sq ;
 
-    /* 1. przebieg: homing, ponowne włączenie czujnika, jeden cukierek */
+    /* 1st run: homing, the sensor turned on again, one candy */
     EXPECT_CALL( slideSensor , listenIT() ).WillOnce( Return( true ) );
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( (eventGroupMockImpl<SlideDummyGroup, SlideDummyMember>) , waitBits( _ , _ ) ).WillOnce( Return( true ) );
@@ -282,8 +277,8 @@ TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) );
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( true ) );
 
-    /* 2. przebieg: bez homingu; przy drugim cukierku czujnik nie daje się włączyć - sortowanie
-     * się kończy */
+    /* 2nd run: no homing; at the second candy the sensor doesn't turn on, which ends the
+     * sorting */
     EXPECT_CALL( execution() , stopRequested() ).WillOnce( Return( false ) );
     EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( SignallingSensorMOCK::transferFailedBit , 0 ) ).WillOnce( Return( false ) );
     EXPECT_CALL( disksSensor , listenIT() ).WillOnce( Return( true ) );
@@ -302,11 +297,11 @@ TEST_F( startSortingTest , disksSensorListensAgainAfterHoming ){
     EXPECT_EQ( sorter->getStatus() , ErrCode::disksSensor ) ;
 }
 
-/* Błędy kamery w pętli sortowania: UART sam ponawia i przeinstalowuje sterownik, Sorter widzi
- * tylko, że się poddał ( transferFailedBit ). Homing już był ( poprzedni test ). */
+/* Camera failures in the sorting loop: the UART retries and reinstalls the driver by itself, the Sorter
+ * only sees that it gave up ( transferFailedBit ). The homing was made in the previous test. */
 using CameraFailuresTest = SorterTesting ;
 
-/* UART się poddał - sortowanie kończy się przed cukierkiem, nic nie jest sortowane. */
+/* The UART gave up: the sorting ends before the candy, nothing is sorted. */
 TEST_F( CameraFailuresTest , gaveUpCameraStopsSorting ){
     setCalibration( 10 , 10 );
     testing::InSequence sq ;
@@ -319,7 +314,7 @@ TEST_F( CameraFailuresTest , gaveUpCameraStopsSorting ){
     EXPECT_EQ( sorter->getStatus() , ErrCode::disksSensor ) ;
 }
 
-/* Kamera działa - cukierek trafia do swojego kubka. */
+/* The camera works: the candy goes to its cup. */
 TEST_F( CameraFailuresTest , workingCameraSortsCandy ){
     setCalibration( 10 , 10 );
     testing::InSequence sq ;
@@ -336,25 +331,25 @@ TEST_F( CameraFailuresTest , workingCameraSortsCandy ){
     EXPECT_EQ( sorter->getStatus() , ErrCode::OK ) ;
 }
 
-/* Sekwencja startowa po homingu: pomiar obrotów dysków na modelu podajnika. */
+/* Start-up sequence after the homing: the turns of the disks are measured on a model of the feeder. */
 class DisksCalibrationTest : public SorterTesting {
 protected:
-    /* Dyski z 10 otworami i komora. Cukierek wpada w kroku `appearsAt` każdej podziałki ( 20 kroków ),
-     * a wypada `flushTurn` kroków dalej. Dolny otwór zamyka się dopiero `closesAfter` kroków po
-     * wpadnięciu: jeśli dyski staną wcześniej, cukierek przelatuje na wylot i nikt go nie widzi. */
+    /* Disks with 10 holes and the chamber. A candy falls in at step `appearsAt` of every pitch ( 20 steps )
+     * and falls out `flushTurn` steps later. The lower hole closes only `closesAfter` steps after the
+     * candy fell in: if the disks stop earlier, the candy drops straight through, unseen. */
     struct Feeder {
         long position { 0 };
         long appearsAt { 7 };
         long flushTurn { 10 };
         long closesAfter { 2 };
-        long earlyFirst { 0 };                  /* o tyle kroków wcześniej wypada pierwszy cukierek */
-        long lag { 5 };                         /* tyle kroków robią jeszcze dyski, zanim staną po stop() */
-        bool spinning { false };                /* obrót bez końca, krok na każdą wiadomość kamery */
+        long earlyFirst { 0 };                  /* the first candy falls out this many steps earlier */
+        long lag { 5 };                         /* steps the disks still make after stop() */
+        bool spinning { false };                /* endless spin, one step per message of the camera */
         size_t next { 0 };
-        std::vector< std::string > candies;     /* kolory kolejnych cukierków, potem lejek jest pusty */
-        std::string chamber;                    /* pusty napis - pusta komora */
-        double cup { -1 };                      /* gdzie stoi karuzela */
-        std::vector< std::pair< std::string , double > > dropped;   /* kolor i kubek */
+        std::vector< std::string > candies;     /* colours of the next candies, after them the funnel is empty */
+        std::string chamber;                    /* empty text - empty chamber */
+        double cup { -1 };                      /* position of the slide */
+        std::vector< std::pair< std::string , double > > dropped;   /* colour and cup */
         size_t fellThrough { 0 };
 
         void turn( const long steps ) {
@@ -374,25 +369,25 @@ protected:
                 if ( inPitch == 0 && next < candies.size() ) chamber = candies[ next++ ];
                 const long flush = dropped.empty() && fellThrough == 0 ? flushTurn - earlyFirst : flushTurn;
                 if ( inPitch != flush || chamber.empty() ) continue;
-                if ( spinning ) { ++fellThrough; chamber.clear(); }     /* wypadł, zanim dyski stanęły */
+                if ( spinning ) { ++fellThrough; chamber.clear(); }     /* fell out before the disks stopped */
                 else { dropped.emplace_back( chamber , cup ); chamber.clear(); }
             }
         }
-        /* Kamera nie zna fioletowego - wysyła "unknown", tak samo jak dla pustej komory. */
+        /* Purple stands for a colour the camera doesn't recognise: "unknown", as for an empty chamber. */
         std::string seen() const { return chamber.empty() || chamber == "purple" ? "unknown" : chamber; }
     } feeder;
 
-    int silentAfter { -1 };     /* po tylu wiadomościach kamera milknie, -1 - nigdy */
-    int stopAfter { -1 };       /* po tylu pytaniach zadanie ma się zatrzymać ( zgłasza to raz, jak Mission ), -1 - nigdy */
+    int silentAfter { -1 };     /* the camera goes silent after this many messages, -1 - never */
+    int stopAfter { -1 };       /* the task is asked to stop at this check ( reported once, like Mission ), -1 - never */
     double totalTurn { 0 };
-    int moves { 0 };            /* ruchy dysków */
-    int movesAtStop { -1 };     /* ruchy do chwili zgłoszenia zatrzymania, -1 - nie było */
+    int moves { 0 };            /* moves of the disks */
+    int movesAtStop { -1 };     /* moves made before the request to stop, -1 - no request */
 
     void SetUp() override {
         EXPECT_CALL( staticMethodsTaskMOCK , waitMS( _ ) ).Times( testing::AnyNumber() );
         EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) ).Times( testing::AnyNumber() )
             .WillRepeatedly( [ this ]( const moveBlock_t &move , const moveInfo_t , const int ) {
-                EXPECT_FALSE( feeder.spinning ) << "ruch w trakcie obrotu bez końca";
+                EXPECT_FALSE( feeder.spinning ) << "a move during the endless spin";
                 ++moves;
                 if ( std::isinf( move.steps ) ) {
                     EXPECT_DOUBLE_EQ( move.traversalSpeed , disks.searchSpeed() );
@@ -410,7 +405,7 @@ protected:
             .WillRepeatedly( [ this ]( const uint32_t bits , const uint32_t delay ) {
                 if ( bits == SignallingSensorMOCK::transferFailedBit ) return false;
                 if ( delay == 0 ) return true;
-                if ( totalTurn > 5000 ) return false;       /* błąd w kodzie nie może zawiesić testów */
+                if ( totalTurn > 5000 ) return false;       /* limit, so the test always ends */
                 if ( feeder.spinning ) { feeder.advance( 1 ); ++totalTurn; }
                 return silentAfter < 0 || silentAfter-- > 0;
             } );
@@ -424,7 +419,7 @@ protected:
             } );
     }
 
-    /* Dyski nigdy nie zostają w ruchu, także po błędzie i po prośbie o zatrzymanie. */
+    /* The disks never stay in motion, also after an error and after a request to stop. */
     void TearDown() override {
         EXPECT_FALSE( feeder.spinning );
         SorterTesting::TearDown();
@@ -433,9 +428,9 @@ protected:
     sorterErrFlags calibrate() { return sorter->calibrateDisks( execution() ); }
 };
 
-/* Z każdego położenia początkowego dysków, dla otworów trochę dalej lub bliżej, dla szybkiej i wolnej
- * kamery i gdy pierwszy cukierek wypada za wcześnie: po kalibracji cukierek leży w komorze, żaden
- * następny nie przelatuje na wylot i nie trafia do złego kubka. */
+/* From every start angle of the disks, for holes a little further or closer, for a fast and a slow camera
+ * and for a first candy that falls out early: after the calibration a candy lies in the chamber, no later
+ * one drops straight through or lands in another cup. */
 TEST_F( DisksCalibrationTest , worksFromEveryStartAngle ){
     for ( const long flushTurn : { 10 , 11 , 12 } ) for ( const long lag : { 3 , 5 , 8 } ) for ( const long earlyFirst : { 0 , 1 , 3 } ) for ( long start { 0 } ; start < 20 ; ++start ) {
         SCOPED_TRACE( "start " + std::to_string( start ) + " , flushTurn " + std::to_string( flushTurn ) + " , lag " + std::to_string( lag ) + " , earlyFirst " + std::to_string( earlyFirst ) );
@@ -467,18 +462,18 @@ TEST_F( DisksCalibrationTest , worksFromEveryStartAngle ){
     }
 }
 
-/* Brakuje jednego kroku, żeby cukierek wpadł: dyski robią ten krok i od razu się zatrzymują. */
+/* The candy is one step away from falling in: the disks make this step and stop at once. */
 TEST_F( DisksCalibrationTest , stopsAtTheFirstCandy ){
     feeder.position = 6;
     feeder.candies = { "red" , "green" };
 
     ASSERT_EQ( calibrate() , ErrCode::OK );
-    /* 1 krok do cukierka, 5 na zatrzymanie, 5 powolnych do wypadnięcia, szybki obrót. */
+    /* 1 step to the candy, 5 to stop, 5 slow ones until it falls out, the quick turn. */
     EXPECT_EQ( feeder.position , 6 + 1 + 5 + 5 + 14 );
     EXPECT_EQ( feeder.chamber , "green" );
 }
 
-/* Kamera widzi cukierka tak późno, że każdy wypada, zanim dyski staną: błąd zamiast opróżniania lejka. */
+/* The camera sees the candy so late that each one falls out before the disks stop: an error, the funnel isn't emptied. */
 TEST_F( DisksCalibrationTest , tooSlowCameraFails ){
     for ( int i { 0 } ; i < 30 ; ++i ) feeder.candies.push_back( "red" );
     feeder.lag = 13;
@@ -488,7 +483,7 @@ TEST_F( DisksCalibrationTest , tooSlowCameraFails ){
     EXPECT_EQ( feeder.next , 8u );
 }
 
-/* Silnik się nie zatrzymuje - nic więcej się nie rusza. */
+/* The engine doesn't stop: nothing else moves. */
 TEST_F( DisksCalibrationTest , engineThatDoesntStopFails ){
     feeder.candies = { "red" , "green" };
     EXPECT_CALL( engMockImpl , stop() ).WillOnce( [ this ] { feeder.stop(); return false; } );
@@ -497,7 +492,7 @@ TEST_F( DisksCalibrationTest , engineThatDoesntStopFails ){
     EXPECT_EQ( moves , 1 );
 }
 
-/* Cukierek zostawiony w komorze trafia przed pomiarem do swojego kubka, te z pomiaru też. */
+/* A candy left in the chamber goes to its cup before the measurement, the ones of the measurement too. */
 TEST_F( DisksCalibrationTest , candyLeftInChamberIsSortedFirst ){
     feeder.position = 9;
     feeder.chamber = "yellow";
@@ -510,8 +505,8 @@ TEST_F( DisksCalibrationTest , candyLeftInChamberIsSortedFirst ){
     EXPECT_EQ( feeder.chamber , "red" );
 }
 
-/* Po szybkim obrocie leży fioletowy, którego kamera nie zna: komora wygląda na pustą, więc pomiar się
- * powtarza z następnymi cukierkami. */
+/* After the quick turn there is a candy the camera doesn't recognise: the chamber looks empty, so the
+ * measurement is repeated with the next candies. */
 TEST_F( DisksCalibrationTest , unseenCandyRepeatsTheMeasurement ){
     feeder.candies = { "red" , "purple" , "green" , "yellow" , "orange" };
 
@@ -520,11 +515,11 @@ TEST_F( DisksCalibrationTest , unseenCandyRepeatsTheMeasurement ){
     ASSERT_EQ( feeder.dropped.size() , 2u );
     EXPECT_EQ( feeder.dropped[ 0 ].first , "red" );
     EXPECT_EQ( feeder.dropped[ 1 ].first , "green" );
-    EXPECT_EQ( feeder.fellThrough , 1u );       /* fioletowy wypadł w czasie szukania */
+    EXPECT_EQ( feeder.fellThrough , 1u );       /* the purple one fell out during the search */
     EXPECT_EQ( feeder.chamber , "yellow" );
 }
 
-/* Co drugi jest niewidoczny - po żadnej próbie nie widać następnego cukierka. */
+/* Every second one is unseen: no attempt shows the next candy. */
 TEST_F( DisksCalibrationTest , neverOnePitchFails ){
     for ( int i { 0 } ; i < 20 ; ++i ) { feeder.candies.push_back( "red" ); feeder.candies.push_back( "purple" ); }
 
@@ -532,7 +527,7 @@ TEST_F( DisksCalibrationTest , neverOnePitchFails ){
     EXPECT_FALSE( sorter->disksCalibration() );
 }
 
-/* Zaklinowany cukierek: dyski nie kręcą się bez końca. */
+/* A stuck candy: the disks don't turn forever. */
 TEST_F( DisksCalibrationTest , stuckCandyFails ){
     feeder.chamber = "red";
     feeder.flushTurn = 100;
@@ -549,17 +544,17 @@ TEST_F( DisksCalibrationTest , silentCameraFails ){
     EXPECT_FALSE( sorter->disksCalibration() );
 }
 
-/* Pusty lejek: dyski kręcą się, aż ktoś zatrzyma zadanie - to nie jest błąd. */
+/* An empty funnel: the disks spin until the task is asked to stop, this is not an error. */
 TEST_F( DisksCalibrationTest , emptyFunnelWaitsUntilStopped ){
     stopAfter = 300;
 
     EXPECT_EQ( calibrate() , ErrCode::OK );
     EXPECT_FALSE( sorter->disksCalibration() );
-    EXPECT_EQ( moves , 1 );             /* jeden obrót bez końca */
+    EXPECT_EQ( moves , 1 );             /* one endless spin */
     EXPECT_EQ( totalTurn , 300 );
 }
 
-/* Prośba o zatrzymanie przychodzi raz i w dowolnej chwili - po niej dyski już się nie ruszają. */
+/* The request to stop comes once and at any moment, the disks don't move after it. */
 TEST_F( DisksCalibrationTest , stopIsNeverLost ){
     for ( int after { 0 } ; after < 40 ; ++after ) {
         moves = 0;
@@ -573,13 +568,13 @@ TEST_F( DisksCalibrationTest , stopIsNeverLost ){
 
         EXPECT_EQ( calibrate() , ErrCode::OK ) << after;
         if ( !sorter->disksCalibration() ) EXPECT_EQ( moves , movesAtStop ) << after;
-        else { EXPECT_GE( stopAfter , 0 ) << after; break; }    /* skończyła wcześniej - prośby jeszcze nie było */
+        else { EXPECT_GE( stopAfter , 0 ) << after; break; }    /* finished earlier, before the request */
     }
     EXPECT_TRUE( sorter->disksCalibration() );
 }
 
-/* Całe zadanie po homingu ( był w poprzednich testach ): kalibracja, a potem każdy cukierek trafia
- * do swojego kubka i dyski się nie rozjeżdżają z otworami. */
+/* The whole task after the homing ( made in the previous tests ): the calibration, then every candy goes
+ * to its cup and the disks stay aligned with the holes. */
 TEST_F( DisksCalibrationTest , sortingAfterCalibrationHitsEveryCup ){
     const char *colors[] { "red" , "green" , "yellow" , "orange" , "blue" };
     for ( int i { 0 } ; i < 100 ; ++i ) feeder.candies.push_back( colors[ ( i * 7 + i / 5 ) % 5 ] );
@@ -594,12 +589,12 @@ TEST_F( DisksCalibrationTest , sortingAfterCalibrationHitsEveryCup ){
     for ( size_t i { 0 } ; i < feeder.dropped.size() ; ++i ) {
         EXPECT_DOUBLE_EQ( feeder.dropped[ i ].second , layout.positionOf( feeder.dropped[ i ].first.c_str() ).steps ) << i;
     }
-    /* każdy cukierek z lejka jest policzony, najwyżej dwa przeleciały przy szukaniu pierwszego */
+    /* every candy of the funnel is counted, at most two dropped through during the search for the first one */
     EXPECT_EQ( feeder.dropped.size() + feeder.fellThrough , feeder.next );
     EXPECT_LE( feeder.fellThrough , 2u );
 }
 
-/* Silnik, który nie wystartuje, przerywa homing. */
+/* An engine that doesn't start ends the homing. */
 TEST_F( SlideHomingTest , engineThatDoesntStartFailsHoming ){
     EXPECT_CALL( engMockImpl , start() ).WillOnce( Return( false ) );
     EXPECT_CALL( slideSensor , listenIT() ).Times( 0 );
