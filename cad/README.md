@@ -48,6 +48,7 @@ Print in this order, so you find a bad fit early:
 - `Base_plate` must be the new one. It has a recess for the 36.6 mm motor.
 - `Main_holder` and `Adapter_A_body` are stronger now. The first ones cracked along the layers, so print these two again.
 - The adapters click at the bottom **and at the top** now. That needs the new `Main_holder` **and** the new adapter. An old adapter also fits the new holder, but as loosely as before.
+- `Adapter_A_body` holds the camera almost level now. Before, it looked 16° up and saw only the top of the candy. The space for the camera has the same shape, and the LED and `LED_cover` fit as before.
 
 </details>
 
@@ -76,7 +77,7 @@ The end of a file name tells you the rest:
 Only three files need supports:
 
 - **`Main_holder`**: supports everywhere. They sit in the disc slot and in the adapter bay, and you pull them out through the open side.
-- **`Adapter_A_body`**: supports from the build plate only.
+- **`Adapter_A_body`**: supports from the build plate only. The notch in one corner of the floor is there for them: the support goes up through it and holds the roof over the camera.
 - **`Funnel`**: supports from the build plate only. They are needed only under the arch next to the holder. If the slicer also fills the three post sockets, block it there.
 
 In PrusaSlicer, untick *Don't support bridges* for `Main_holder` and `Adapter_A_body`. Otherwise the largest ceilings stay unsupported.
@@ -125,7 +126,7 @@ For every other printer use the STL files.
 
 ## Parts
 
-Times and weights are PrusaSlicer estimates for all copies of a part, printed in PLA. In PETG with the settings above, `Main_holder` takes about 5 hours and 95 g, `Adapter_A_body` 2 hours and 28 g, and `Adapter_B_body` 1 hour 20 minutes and 13 g.
+Times and weights are PrusaSlicer estimates for all copies of a part, printed in PLA. In PETG with the settings above, `Main_holder` takes about 5 hours and 95 g, `Adapter_A_body` about 2 hours 20 minutes and 33 g, and `Adapter_B_body` 1 hour 20 minutes and 13 g.
 
 ### Mechanism
 
@@ -151,7 +152,7 @@ Times and weights are PrusaSlicer estimates for all copies of a part, printed in
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| 16 | <a href="2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl"><img src="images/Adapter_A_body.webp" width="110" alt="Adapter A body"></a> | [Adapter A body](2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/2_Adapter_A_camera/Adapter_A_body_x1_PETG.3mf)</sub> | 1 | PETG, supports | 1&nbsp;h&nbsp;48&nbsp;min | 23.2&nbsp;g | 49&nbsp;×&nbsp;41&nbsp;×&nbsp;41 |
+| 16 | <a href="2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl"><img src="images/Adapter_A_body.webp" width="110" alt="Adapter A body"></a> | [Adapter A body](2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/2_Adapter_A_camera/Adapter_A_body_x1_PETG.3mf)</sub> | 1 | PETG, supports | about&nbsp;2&nbsp;h | about&nbsp;25&nbsp;g | 49&nbsp;×&nbsp;41&nbsp;×&nbsp;41 |
 | 17 | <a href="2_Adapter_A_camera/LED_cover_x1.stl"><img src="images/LED_cover.webp" width="110" alt="LED cover"></a> | [LED cover](2_Adapter_A_camera/LED_cover_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/2_Adapter_A_camera/LED_cover_x1.3mf)</sub> | 1 | – | 5&nbsp;min | 1.1&nbsp;g | 25&nbsp;×&nbsp;26&nbsp;×&nbsp;3 |
 
 ### Adapter B: colour sensor
