@@ -25,7 +25,7 @@
   <a href="#what-you-need">What you need</a> ·
   <a href="#print-the-parts">Print</a> ·
   <a href="#wiring">Wiring</a> ·
-  <a href="#build-and-flash">Build and flash</a> ·
+  <a href="#build-and-flash">Build</a> ·
   <a href="#camera-program">Camera program</a> ·
   <a href="#first-run">First run</a> ·
   <a href="#inside-the-code">Code</a>
