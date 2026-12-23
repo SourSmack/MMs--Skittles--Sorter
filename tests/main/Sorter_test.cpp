@@ -8,7 +8,6 @@ g++ -std=c++23 -g Sorter_test.cpp -o Sorter_test
   -I$GOOGLETEST_PATH/googlemock/include
   -I$GOOGLETEST_PATH/googletest/include
 */
-#include "ConceptsConfig.hpp"
 #include <magic_enum.hpp>
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"

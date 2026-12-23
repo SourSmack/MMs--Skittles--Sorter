@@ -1,12 +1,17 @@
 idf_component_register(
-    SRCS 
+    SRCS
         "esp_app_main.cpp"
-    INCLUDE_DIRS 
+    INCLUDE_DIRS
         "."
-    REQUIRES 
-        motorControl 
-        sensors 
+        "app"
+        "config"
+    REQUIRES
+        dto
+        model
+        interfaces
+        logic
+        dal
         external
-        freertos 
+        freertos
         driver
 )

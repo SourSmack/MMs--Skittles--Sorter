@@ -2,7 +2,7 @@
  *
  *     candy_color_detector [camera] [ESP32 port]
  *
- * Needed only when main/HardwareConfig.hpp has COLOR_SENSOR = ColorSensor::camera.
+ * Needed only when main/config/HardwareConfig.hpp has COLOR_SENSOR = ColorSensor::camera.
  *
  * Defaults: /dev/video0 and /dev/ttyUSB0. The 'q' key in the preview window ends the program. */
 #include <opencv2/opencv.hpp>

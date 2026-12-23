@@ -64,7 +64,7 @@ New compared with the [camera version](../README.md#wiring):
 - Give the sensor 3.3 V, not 5 V. On many boards SDA and SCL are pulled up to VIN, and the pins of the ESP32 only take 3.3 V.
 - Set the converter to 5 V **before** you connect the ESP32.
 - Switch the battery off before you plug in USB. Not every ESP32 board keeps the two supplies apart.
-- You can change D21 and D22 in [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp).
+- You can change D21 and D22 in [`main/config/HardwareConfig.hpp`](../main/config/HardwareConfig.hpp).
 
 ## Battery
 
@@ -90,7 +90,7 @@ Use capacitors for at least 25 V at the drivers, or 35 V with a 4S pack.
 
 ## Switch the firmware
 
-In [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp) choose the sensor, and in [`main/esp_app_main.cpp`](../main/esp_app_main.cpp) set `MOTOR_TEST` to `0`:
+In [`main/config/HardwareConfig.hpp`](../main/config/HardwareConfig.hpp) choose the sensor, and in [`main/esp_app_main.cpp`](../main/esp_app_main.cpp) set `MOTOR_TEST` to `0`:
 
 ```cpp
 constexpr ColorSensor COLOR_SENSOR { ColorSensor::tcs34725 };
@@ -111,7 +111,7 @@ The sensor does not know your candies yet. As long as the table is empty, every 
    ```
 
 4. Close the machine as for sorting. Write down the three numbers for the empty chamber, then for one candy of each colour. The numbers above are only an example.
-5. Put them into `COLOR_REFERENCES` in [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp). The first row, `unknown`, is the empty chamber. A row with zeros is ignored.
+5. Put them into `COLOR_REFERENCES` in [`main/config/HardwareConfig.hpp`](../main/config/HardwareConfig.hpp). The first row, `unknown`, is the empty chamber. A row with zeros is ignored.
 6. Build, flash and put the candies in again. Now the log must show the right names. You can ignore the error messages in between: the start-up gives up because the motors have no power.
 
 If something is off:
@@ -119,7 +119,7 @@ If something is off:
 | What you see | What to do |
 |---|---|
 | `no answer` in the log | Check VIN, GND, SDA and SCL. |
-| The brightness is at the end of its range | Lower the gain in [`Tcs34725.hpp`](../components/sensors/include/Tcs34725.hpp). |
+| The brightness is at the end of its range | Lower the gain in [`Tcs34725.hpp`](../components/dal/Tcs34725.hpp). |
 | A candy is often `unknown` | Raise `COLOR_TOLERANCE` a little. |
 | The empty chamber gets a colour | Lower `COLOR_TOLERANCE`. Turn the discs by hand and check the empty chamber again with a hole under the sensor. |
 

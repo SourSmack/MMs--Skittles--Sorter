@@ -1,9 +1,8 @@
-#include "ConceptsConfig.hpp"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "mocks.hpp"
 #include "ScurvePlanner.hpp"
-#include "moveStructures.hpp"
+#include "MoveBlock.hpp"
 #include <cmath>
 #include <limits>
 #include <vector>

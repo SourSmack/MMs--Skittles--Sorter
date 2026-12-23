@@ -5,13 +5,13 @@ set(COMPONENTS
     esp_linux_stubs
     
     external
+    dto
+    model
+    interfaces
+    logic
+    dal
     main
-    sensors
-    motorControl
-    
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(tests)
-
-
