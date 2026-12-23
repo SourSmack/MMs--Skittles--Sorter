@@ -1,10 +1,10 @@
-/* Program kamery ( PC ): rozpoznaje kolor cukierka i wysyła jego nazwę do sortera ( ESP32 ) przez USB.
+/* Camera program ( PC ): recognises the colour of a candy and sends its name to the sorter ( ESP32 ) over USB.
  *
- *     candy_color_detector [kamera] [port ESP32]
+ *     candy_color_detector [camera] [ESP32 port]
  *
- * Potrzebny tylko, gdy w main/HardwareConfig.hpp jest COLOR_SENSOR = ColorSensor::camera.
+ * Needed only when main/HardwareConfig.hpp has COLOR_SENSOR = ColorSensor::camera.
  *
- * Domyślnie /dev/video0 i /dev/ttyUSB0. Klawisz 'q' w oknie podglądu kończy program. */
+ * Defaults: /dev/video0 and /dev/ttyUSB0. The 'q' key in the preview window ends the program. */
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include <string>
@@ -18,7 +18,7 @@
 
 
 
-//#include <x86intrin.h> // Wymagane dla procesorów x86/x64
+//#include <x86intrin.h> // Required on x86/x64 processors
 
 struct string_int_t 
 {
@@ -26,16 +26,17 @@ struct string_int_t
     int mask_idx ;
 };
 
-/* Kolor musi zajmować co najmniej tyle klatki, inaczej to "unknown" ( szum, pusty podajnik ). */
+/* Smallest part of the picture a colour has to cover, below it the result is "unknown" ( noise, empty chamber ). */
 constexpr double MIN_COLOR_FRACTION = 0.01;
 
-/* Kwadrat z samym cukierkiem ( x, y, szerokość, wysokość w pikselach klatki 640x480 ) - kolor
- * liczony tylko tutaj, bez lampy i ścian komory. Okno "Podglad kamerki" pokazuje go na zielono. */
+/* Square with the candy only ( x, y, width, height in pixels of a 640x480 frame ). The colour is
+ * measured only here, without the lamp and the walls of the chamber. The "Camera preview" window shows
+ * it in green. */
 const cv::Rect CANDY_ROI { 260, 280, 110, 110 };
 
 string_int_t  getColorName(const std::vector<int> &tab, int min_pixels) ;
 
-/* Odbiera to, co ESP wypisał na konsolę ( logi, bootloader, panic ) i wypisuje całe linie. */
+/* Receives the console output of the ESP32 ( logs, bootloader, panic ) and prints it line by line. */
 void printEspOutput(int fd, std::string &pending) ;
 
 int main(int argc, char **argv)
@@ -46,79 +47,79 @@ int main(int argc, char **argv)
     cv::VideoCapture cap(camera_path, cv::CAP_V4L2);
     if (!cap.isOpened())
     {
-        std::cerr << "Nie można otworzyć kamerki " << camera_path << std::endl;
+        std::cerr << "Could not open the camera " << camera_path << std::endl;
         return -1;
     }
 
-    cv::namedWindow("Podglad kamerki", cv::WINDOW_AUTOSIZE);
+    cv::namedWindow("Camera preview", cv::WINDOW_AUTOSIZE);
 
     cv::Mat frame , hsv_frame, color_mask;
 
     std::vector<int> colors_occurrence(6) ; 
 
     cv::Scalar colors_scope[6][2] =  {
-    // [0] Czerwony (Uwaga: Czerwień przechodzi przez próg 180/0, to jest główny zakres wyższy)
+    // [0] Red (the hue of red wraps around at 180/0, this is the main, upper range)
     {cv::Scalar(165, 100, 100), cv::Scalar(180, 255, 255)}, 
-    // [1] Pomarańczowy
+    // [1] Orange
     {cv::Scalar(5, 150, 150),   cv::Scalar(15, 255, 255)},  
-    // [2] Żółty
+    // [2] Yellow
     {cv::Scalar(20, 120, 120),  cv::Scalar(32, 255, 255)},  
-    // [3] Zielony
+    // [3] Green
     {cv::Scalar(35, 80, 60),    cv::Scalar(85, 255, 255)},  
-    // [4] Niebieski
+    // [4] Blue
     {cv::Scalar(90, 100, 60),   cv::Scalar(130, 255, 255)}, 
-    // [5] Brązowy (Niski odcień pomarańczowego/żółtego z niską jasnością i nasyceniem)
+    // [5] Brown (hue from red to orange, low brightness)
     {cv::Scalar(0, 70, 40),     cv::Scalar(18, 255, 120)}   
 
     };
 
-    /* ESP32 sortera: UART kamery ( GPIO1/3 ) to mostek CP2102 na USB. */
+    /* ESP32 of the sorter: the camera's UART ( GPIO1/3 ) is connected to USB through a CP2102 bridge. */
     int  fd = open(esp_port.c_str() ,O_RDWR);
     if (fd == -1 ) std::cerr << "Failed to connect to ESP32 on " << esp_port << std::endl;
 
     struct termios tty;
     if (tcgetattr(fd, &tty) != 0) {
-        perror("Błąd pobierania ustawień portu (tcgetattr)");
+        perror("Could not read the port settings (tcgetattr)");
         close(fd);
         return -1;
     }
 
-    // 3. Ustawienie Baud Rate (np. 115200 bps)
-    cfsetospeed(&tty, B115200); // Prędkość nadawania (Output)
-    cfsetispeed(&tty, B115200); // Prędkość odbierania (Input)
+    // Baud rate (115200 bps)
+    cfsetospeed(&tty, B115200); // Output speed
+    cfsetispeed(&tty, B115200); // Input speed
 
-    // 4. Konfiguracja struktury ramki (najczęstszy standard: 8N1)
-    tty.c_cflag &= ~PARENB; // Wyłącz bit parzystości (No parity)
-    tty.c_cflag &= ~CSTOPB; // 1 bit stopu (zamiast 2)
-    tty.c_cflag &= ~CSIZE;  // Wyczyść obecną maskę rozmiaru danych
-    tty.c_cflag |= CS8;     // 8 bitów danych w ramce
+    // Frame format (8N1)
+    tty.c_cflag &= ~PARENB; // No parity bit
+    tty.c_cflag &= ~CSTOPB; // 1 stop bit (instead of 2)
+    tty.c_cflag &= ~CSIZE;  // Clears the current data size
+    tty.c_cflag |= CS8;     // 8 data bits in a frame
 
-    // Dodatkowe, wymagane flagi sprzętowe
-    tty.c_cflag &= ~CRTSCTS;       // Włącz sprzętowe sterowanie przepływem (RTS/CTS)
-    tty.c_cflag |= CREAD | CLOCAL; // Włącz odbiornik (CREAD) i ignoruj sygnały modemu (CLOCAL)
+    // Additional hardware flags
+    tty.c_cflag &= ~CRTSCTS;       // No hardware flow control (RTS/CTS)
+    tty.c_cflag |= CREAD | CLOCAL; // Receiver on (CREAD), modem signals ignored (CLOCAL)
 
-    // Tryb "Raw" (surowy) - zapobiega ingerencji systemu operacyjnego w przesyłane bajty
-    tty.c_lflag &= ~( ECHO | ECHOE | ISIG); // Tryb niekanoniczny, brak echa
-    tty.c_iflag &= ~(IXON | IXOFF | IXANY);         // Wyłącz programowe sterowanie przepływem (XON/XOFF)
-    tty.c_iflag &= ~(IGNBRK|BRKINT|PARMRK|ISTRIP|INLCR|IGNCR|ICRNL); // Brak modyfikacji znaków specjalnych na wejściu
-    tty.c_oflag &= ~OPOST;                          // Brak modyfikacji znaków specjalnych na wyjściu
+    // Raw mode: the operating system does not change the transferred bytes
+    tty.c_lflag &= ~( ECHO | ECHOE | ISIG); // No echo, no signal characters
+    tty.c_iflag &= ~(IXON | IXOFF | IXANY);         // No software flow control (XON/XOFF)
+    tty.c_iflag &= ~(IGNBRK|BRKINT|PARMRK|ISTRIP|INLCR|IGNCR|ICRNL); // Special characters unchanged on input
+    tty.c_oflag &= ~OPOST;                          // Special characters unchanged on output
 
-    /* Odczyt bez blokowania: read() zwraca od razu to, co przyszło ( także 0 bajtów ). */
+    /* Non-canonical, non-blocking reads: read() returns at once with the received bytes ( also 0 ). */
     tty.c_lflag &= ~ICANON;
     tty.c_cc[VMIN]  = 0;
     tty.c_cc[VTIME] = 0;
 
 
 
-    // 5. Zastosowanie nowych ustawień portu natychmiast (TCSANOW)
+    // Applies the new settings at once (TCSANOW)
     if (tcsetattr(fd, TCSANOW, &tty) != 0) {
-        perror("Błąd zapisywania ustawień portu (tcsetattr)");
+        perror("Could not write the port settings (tcsetattr)");
         close(fd);
         return -1;
     }
 
-    std::string esp_pending;   // niepełna linia z ESP
-    std::string last_color;    // wypisuj "Wysłano" tylko przy zmianie koloru
+    std::string esp_pending;   // incomplete line from the ESP32
+    std::string last_color;    // a colour is printed only when it changes
 
     cv::Mat colors_masks[6];
     while (true)
@@ -126,9 +127,9 @@ int main(int argc, char **argv)
 
 
         cap >> frame;
-        if (frame.empty()) { std::cerr << "pustak klatka!" << std::endl; continue; }
+        if (frame.empty()) { std::cerr << "Empty frame from the camera" << std::endl; continue; }
 
-        /* Tylko kwadrat z cukierkiem ( przycięty do klatki, gdyby wystawał ). */
+        /* Only the square with the candy, cut to the size of the frame. */
         const cv::Rect roi = CANDY_ROI & cv::Rect(0, 0, frame.cols, frame.rows);
         cv::Mat candy = frame(roi);
         cv::cvtColor(candy, hsv_frame, cv::COLOR_BGR2HSV) ;
@@ -148,37 +149,37 @@ int main(int argc, char **argv)
 
         const int min_pixels = static_cast<int>(candy.total() * MIN_COLOR_FRACTION);
         const auto& [color , mask_idx] = getColorName(colors_occurrence, min_pixels);
-        /* Brak koloru: pokaż pustą maskę z napisem "unknown". */
+        /* No colour: an empty mask with the text "unknown". */
         cv::Mat unknown_mask = cv::Mat::zeros(hsv_frame.size(), CV_8UC1);
         cv::Mat& dominant_color_mask = mask_idx >= 0 ? colors_masks[mask_idx] : unknown_mask;
         const std::string payload = color + '\n';
         auto written_bytes =  write(fd , payload.data() , payload.length() ) ;
         if (written_bytes < 0 )
-            std::cout << "Nie udało sie wyslac bajty na plytke" << std::endl;
+            std::cout << "Could not send the colour to the ESP32" << std::endl;
         else if (color != last_color)
         {
-            std::cout << "[PC ] kolor -> " << color << std::endl;
+            std::cout << "[PC ] colour -> " << color << std::endl;
             last_color = color;
         }
 
         printEspOutput(fd, esp_pending);
 
         cv::putText(
-            dominant_color_mask,           // Obraz, na którym rysujemy
-            color,              // Tekst do wyświetlenia (std::string)
-            cv::Point(5, 25),          // Współrzędne (X, Y) początku tekstu
-            cv::FONT_HERSHEY_SIMPLEX,  // Rodzaj czcionki (wbudowana w OpenCV)
-            0.7,                       // Skala/Rozmiar tekstu
-            cv::Scalar(55, 255, 0),     // Kolor tekstu w formacie BGR (tutaj: zielony)
-            2                          // Grubość linii tekstu (w pikselach)
+            dominant_color_mask,           // Image to draw on
+            color,              // Text to show (std::string)
+            cv::Point(5, 25),          // Position (X, Y) where the text starts
+            cv::FONT_HERSHEY_SIMPLEX,  // Font (built into OpenCV)
+            0.7,                       // Scale of the text
+            cv::Scalar(55, 255, 0),     // Brightness of the text (first value, the mask has one channel)
+            2                          // Thickness of the lines (in pixels)
         );
-        cv::imshow(" kamerki",   dominant_color_mask) ;
+        cv::imshow("Colour mask",   dominant_color_mask) ;
 
-        /* Cała klatka z zaznaczonym kwadratem - do ustawienia CANDY_ROI. */
+        /* The whole frame with the square marked, for setting CANDY_ROI. */
         cv::Mat preview = frame.clone();
         cv::rectangle(preview, roi, cv::Scalar(0, 255, 0), 2);
         cv::putText(preview, color, roi.tl() + cv::Point(0, -6), cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(0, 255, 0), 2);
-        cv::imshow("Podglad kamerki", preview) ;
+        cv::imshow("Camera preview", preview) ;
 
 
 
@@ -192,7 +193,7 @@ int main(int argc, char **argv)
 
 string_int_t getColorName(const std::vector<int>  &tab, int min_pixels) {
 
-    /* Startujemy od progu i "brak koloru" - inaczej pusta klatka wychodzi jako czerwony ( idx 0 ). */
+    /* Starts from the threshold and "no colour", so a picture without colours gives "unknown". */
     int max = min_pixels - 1;
     int idx = -1;
     for (int i = 0 ; i< 6 ; i ++)
@@ -246,7 +247,7 @@ void printEspOutput(int fd, std::string &pending)
         std::string line = pending.substr(0, end);
         pending.erase(0, end + 1);
 
-        /* ESP kończy linie "\r\n", logi ESP-IDF mają już własne kolory ANSI - zostawiamy je. */
+        /* Lines from the ESP32 end with "\r\n". Lines with ANSI colours of their own ( ESP-IDF logs ) keep them. */
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.empty()) continue;
 
@@ -255,18 +256,18 @@ void printEspOutput(int fd, std::string &pending)
         {
             if (line.rfind("E (", 0) == 0 || line.find("Guru Meditation") != std::string::npos
                 || line.find("abort()") != std::string::npos || line.rfind("Backtrace", 0) == 0)
-                paint = "\033[31m";                         // błędy: czerwony
+                paint = "\033[31m";                         // errors: red
             else if (line.rfind("W (", 0) == 0)
-                paint = "\033[33m";                         // ostrzeżenia: żółty
+                paint = "\033[33m";                         // warnings: yellow
             else if (line.rfind("I (", 0) == 0)
-                paint = "\033[32m";                         // informacje: zielony
+                paint = "\033[32m";                         // information: green
             else if (line.rfind("rst:", 0) == 0 || line.rfind("ets ", 0) == 0)
-                paint = "\033[36m";                         // restart płytki: cyjan
+                paint = "\033[36m";                         // restart of the board: cyan
         }
         std::cout << "[ESP] " << paint << line << (colored && *paint ? "\033[0m" : "") << std::endl;
     }
 
-    /* Długi kawałek bez końca linii ( np. śmieci po przejęciu pinu ) - wypisz, żeby nie rosło. */
+    /* A long part without an end of line is printed as it is, so the buffer stays small. */
     if (pending.size() > 512)
     {
         std::cout << "[ESP] " << pending << std::endl;

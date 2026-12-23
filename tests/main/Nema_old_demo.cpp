@@ -124,7 +124,7 @@ uint32_t MOCKtask::MAX_DELAY { 10000 } ;
 
     nemaEng.start() ; 
     std::cout << "-----  making move directly (without queue)  ----- " << std::endl ;
-    nemaEng.moveToCup( testMove1 ,  notQueInf ) ; // should do 10 times 
+    nemaEng.moveToCup( testMove1 ,  notQueInf ) ; // runs 10 times 
 
     plannerCount  =  0  ;
     stepperCount = 0  ;
@@ -134,12 +134,12 @@ uint32_t MOCKtask::MAX_DELAY { 10000 } ;
 
 
     std::cout << std::endl <<  " making move via queue ( spoofing dataRelayTask)  " << std::endl ;
-    //scenario where Planners queue is full and it is ready to be transfered via dataRelayTask ( we'll be simulationg it ) 
+    // the planner's queue is full and ready to be passed on by dataRelayTask ( simulated below ) 
 
     nemaEng.moveToCup( testMove1 , QueInf) ;
     
     auto task = *taskspace ;
 
-    task.taskFunc( task.arg) ;  // dataRelayTask simulating
+    task.taskFunc( task.arg) ;  // simulates dataRelayTask
 
 }

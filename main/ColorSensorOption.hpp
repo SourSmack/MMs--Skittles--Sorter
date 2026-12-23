@@ -60,7 +60,7 @@ struct ColorSensorOption< Hardware::ColorSensor::tcs34725 > {
     }
 };
 
-/* c) Your own sensor, see OwnColorSensor.hpp */
+/* c) Custom sensor, see OwnColorSensor.hpp */
 template<>
 struct ColorSensorOption< Hardware::ColorSensor::own > {
     using type = EspColorSensor< OwnColorSensor > ;

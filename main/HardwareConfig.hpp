@@ -22,7 +22,7 @@ namespace Hardware {
 /* JK42HS34-0404 ( 1.8° per full step , 0.4 A per phase ) , direct drive - no gear. */
 constexpr uint16_t FULL_STEPS_PER_REV { 200 };
 
-/* Pololu DRV8880 carrier. The step mode is set by WIRING, not by software - this constant must
+/* Pololu DRV8880 carrier. The step mode is set by wiring, not by software, and this constant must
  * match it: M0 = GND , M1 = GND ( or unconnected , pulled low ) -> full step -> 1.
  * Left unconnected M0 floats -> 1/8 step -> 8.
  * Also needed on the driver: SLEEP high , VREF ≈ 0.53 V ( 0.4 A = VREF / 1.32 ) , VMOT 6.5 - 45 V
@@ -33,8 +33,8 @@ constexpr uint8_t MICROSTEPS { 1 };
  * CupsLayout ) is in these pulses - with microstepping all of them scale by MICROSTEPS. */
 constexpr double STEPS_PER_REV { static_cast< double >( FULL_STEPS_PER_REV ) * MICROSTEPS };
 
-/* FastAccelStepper's pulse generator. I2S fails on this chip ( "get i2s object failed" ) ,
- * MCPWM + PCNT handles up to 6 engines. Other chips may not have it , e.g. ESP32-C3: DRIVER_RMT. */
+/* FastAccelStepper's pulse generator. MCPWM + PCNT handles up to 6 engines on the ESP32. Chips without
+ * MCPWM need another one , e.g. ESP32-C3: DRIVER_RMT. */
 constexpr FasDriver STEP_GENERATOR { DRIVER_MCPWM_PCNT };
 
 /* STEP / DIR pins of one engine's driver. */
@@ -47,8 +47,8 @@ struct StepperPins
 /* Disks engine ( top ) - feeds the candies. */
 constexpr StepperPins DISKS_ENGINE { GPIO_NUM_14 , GPIO_NUM_27 };
 
-/* Slide engine ( bottom ) - turns the slide to the cups. GPIO12 is a strapping pin: if the ESP
- * doesn't boot with the driver powered, the driver's DIR input pulls it high. */
+/* Slide engine ( bottom ) - turns the slide to the cups. GPIO12 is a strapping pin: it
+ * has to be low while the ESP32 boots. */
 constexpr StepperPins SLIDE_ENGINE { GPIO_NUM_13 , GPIO_NUM_12 };
 
 /*-------------------------------- Sensors --------------------------------*/
@@ -57,7 +57,7 @@ constexpr StepperPins SLIDE_ENGINE { GPIO_NUM_13 , GPIO_NUM_12 };
 enum class ColorSensor : uint8_t {
     camera ,        /* a) webcam and the program in pc/ */
     tcs34725 ,      /* b) TCS34725 on the ESP32 , no PC */
-    own ,           /* c) your own sensor , see OwnColorSensor.hpp */
+    own ,           /* c) custom sensor , see OwnColorSensor.hpp */
 };
 
 /* The one in use. */
@@ -90,9 +90,9 @@ constexpr gpio_num_t     TCS34725_SDA     { GPIO_NUM_21 };
 constexpr gpio_num_t     TCS34725_SCL     { GPIO_NUM_22 };
 constexpr uint8_t        TCS34725_ADDRESS { 0x29 };
 
-/* What the TCS34725 sees in the closed chamber: red , green , blue. Not measured yet ( 0 ) - put each
- * candy in and copy the numbers from the log , see docs/battery-version.md. "unknown" is the empty
- * chamber. */
+/* What the TCS34725 sees in the closed chamber: red , green , blue. 0 means not measured. The values come
+ * from the log while each candy lies in the chamber , see docs/battery-version.md. "unknown" is the
+ * empty chamber. */
 inline constexpr etl::array< ColorReference , 6 > COLOR_REFERENCES {{
     { "unknown" , 0 , 0 , 0 } ,
     { "red"     , 0 , 0 , 0 } ,
@@ -102,11 +102,11 @@ inline constexpr etl::array< ColorReference , 6 > COLOR_REFERENCES {{
     { "green"   , 0 , 0 , 0 } ,
 }};
 
-/* Largest difference to a reference ( red + green + blue ), above it the colour is "unknown". A first
- * guess , not measured. */
+/* Largest difference to a reference ( red + green + blue ), above it the colour is "unknown".
+ * Default value , to be adjusted to the measured references. */
 constexpr uint32_t COLOR_TOLERANCE { 60 };
 
-/* Slide's transoptor - not connected yet , TransoptorStub stands in for it ( esp_app_main.cpp ).
+/* Slide's transoptor , optional: without it TransoptorStub stands in ( esp_app_main.cpp ).
  * Its pins must not collide with the engines.
 constexpr gpio_num_t SLIDE_PHOTO_PIN   { GPIO_NUM_xx };
 constexpr gpio_num_t SLIDE_EMITTER_PIN { GPIO_NUM_xx };

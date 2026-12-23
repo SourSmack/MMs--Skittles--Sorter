@@ -5,8 +5,8 @@
 static const char *TAG = "FastAccelWrapper";
 
 /* FastAccelStepper counts the pulses on the step pin ( PCNT ) and enables that interrupt before its
- * timer is set up - a stray edge on a floating pin in that moment crashes it ( NULL in init_stop ).
- * The pin is driven low before connecting, the library takes it over afterwards. */
+ * timer is set up, so the pin needs a stable level in that moment. It is driven low before
+ * connecting, the library takes it over afterwards. */
 static void holdStepPinLow( gpio_num_t pin ){
     gpio_reset_pin( pin );
     gpio_set_direction( pin , GPIO_MODE_OUTPUT );
