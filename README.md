@@ -51,7 +51,7 @@ Every candy goes through the same four steps:
   </picture>
 </p>
 
-**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. No candy can fall straight through, so they normally come one by one.
+**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. In a quick turn no candy can fall straight through, so they normally come one by one.
 
 There are six cups: red, orange, yellow, purple, green, and one for everything else.
 
@@ -79,6 +79,9 @@ Before the first candy the machine finds out where everything stands.
 | the next one appears | how far to turn to fetch a candy |
 
 The last two turns must add up to 36°, the distance between two holes. If they do not, a candy slipped through unseen and the machine measures again. The candies of the measurement land in the right cups too.
+
+> [!WARNING]
+> In a physics simulation this measurement often fails. When the discs turn this slowly, a candy can drop through both holes before the camera sees it. See [what is still missing](#what-is-still-missing).
 
 *All animations are rendered from the STL files in this repository. The candies are a physics simulation.*
 
@@ -326,7 +329,8 @@ idf.py build
 
 ## What is still missing
 
-- [ ] **A test on the real machine.** The [start-up](#start-up) and the new sorting loop passed the tests on a PC, but they have not run on the machine yet.
+- [ ] **A better way to fetch at start-up.** The [start-up](#start-up) passes the software tests, but in a physics simulation with the printed parts the slow turn lets candies drop straight through. In the same simulation a quick turn to fetch and a slow one only to drop worked from all ten start angles tried.
+- [ ] **A test on the real machine.** The start-up and the new sorting loop have not run on the machine yet.
 - [ ] **Slot sensor.** It is ordered. The class and the printed parts are ready, see [Slot sensor](#slot-sensor). Until then you set the carousel by hand.
 - [ ] **Purple.** The camera program knows red, orange, yellow, green, blue and brown, but not purple. It takes a purple candy for an empty chamber. The candy lands in the sixth cup, the purple cup stays empty, and the start-up has to measure again.
 - [ ] **Battery version.** Adapter B holds a TCS34725 colour sensor, but there is no driver for it, see [battery version](docs/battery-version.md).
