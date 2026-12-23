@@ -27,6 +27,8 @@ Print folders 1, 4 and 5, and **one** of the two adapters:
 | **A** | `2_Adapter_A_camera` | A webcam and an LED disc. This is the default of the firmware, `ColorSensor::camera`. |
 | **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). Choose `ColorSensor::tcs34725` in the firmware. It was never tried with a real sensor, see the [battery version](../docs/battery-version.md). |
 
+The folder `6_Example_SG90_adapter` is only an example for [another motor](../docs/other-motors.md). With NEMA 17 motors you don't need it.
+
 For [your own sensor](../docs/own-sensor.md) there is no adapter. See if it fits into one of these two, or draw your own for the bay in `Main_holder`. The firmware setting is explained in [three ways to see the colour](../README.md#three-ways-to-see-the-colour).
 
 All files together, with both adapters, take about **85 hours** and **1.3 kg** of filament. The strong parts in PETG add a few hours.
@@ -34,7 +36,7 @@ All files together, with both adapters, take about **85 hours** and **1.3 kg** o
 Print in this order, so you find a bad fit early:
 
 1. `Coupler_cap` (about 1 hour). Check that it fits onto the clamp coupler and the motor shaft. This is the tightest fit in the whole build.
-2. `Main_holder` and your adapter. Check that the adapter slides in and clicks.
+2. `Main_holder` and your adapter. Check that the adapter slides in and [clicks](#the-clicks-of-the-adapter).
 3. The rest of the mechanism.
 4. The enclosure last, once the mechanism works.
 
@@ -45,6 +47,7 @@ Print in this order, so you find a bad fit early:
 - The old funnel can stay if it does not rub on `Main_holder`.
 - `Base_plate` must be the new one. It has a recess for the 36.6 mm motor.
 - `Main_holder` and `Adapter_A_body` are stronger now. The first ones cracked along the layers, so print these two again.
+- The adapters click at the bottom **and at the top** now. That needs the new `Main_holder` **and** the new adapter. An old adapter also fits the new holder, but as loosely as before.
 
 </details>
 
@@ -188,7 +191,7 @@ The parts are made for these sizes. Check yours first.
 | Part | Size |
 |---|---|
 | Clamp coupler | 25 mm long, 13.8 mm outer diameter, bores 5.0 and 6.8 mm. The 5 mm bore is 12.5 mm deep. The screw heads must stay inside the 13.8 mm. |
-| Motor | NEMA 17, body 36.6 mm high without the round collar |
+| Motor | NEMA 17, body 36.6 mm high without the round collar. For any other motor see [use another motor](../docs/other-motors.md). |
 | LED disc | 25.8 mm diameter, 3 mm holes, 21 mm between the hole centres |
 | Slot sensor | 6.2 × 11.8 mm, slot 3.9 mm. By its datasheet a TCST1103 (6.3 × 11.9 mm, slot 3.1 mm) fits too: the pocket is 6.6 × 12.2 mm and the flag 1.4 mm thick. |
 | Breadboard | full size, 165 × 55 mm. A smaller one fits too. |
@@ -200,7 +203,7 @@ If something is tight:
 
 ## Hardware
 
-- 2 × NEMA 17 stepper motor, 36.6 mm body, 5 mm shaft
+- 2 × NEMA 17 stepper motor, 36.6 mm body, 5 mm shaft, or [another motor](../docs/other-motors.md) with an adapter
 - 2 × clamp coupler, 5 to 6.8 mm
 - 1 × slot sensor, for example a TCST1103
 - Camera and a 25.8 mm LED disc (adapter A), or a TCS34725 board (adapter B)
@@ -221,8 +224,18 @@ If something is tight:
 2. **Carousel.** Put `Carousel_plate`, `Coupler_cap` and the clamp coupler on the lower motor shaft. Leave a gap of 1.5 mm between the motor collar and the carousel plate. `Sensor_flag` sits on the carousel plate and passes through the slot sensor when the carousel turns.
 3. **Discs.** Slide `Lower_disc` into the slot of `Main_holder` **on the bench**, before the holder goes onto the posts. `Upper_disc`, the six disc spacers and `Lower_disc` turn together. Set the height so that the lower disc floats in the middle of its slot, with about 0.5 mm above and below.
 4. **Upper motor.** It hangs under `Upper_motor_plate`, which sits on the four 19 mm motor spacers. Screw the plate to the motor with four M3 × 8.
-5. **Adapter.** Slide adapter A or B into the holder bay from the outside until it clicks. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down. How the sensor board goes into adapter B is described in the [battery version](../docs/battery-version.md#the-sensor-in-the-machine).
+5. **Adapter.** Slide adapter A or B into the holder bay from the outside until all four [clicks](#the-clicks-of-the-adapter) are in and it sits flat on the holder. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down. How the sensor board goes into adapter B is described in the [battery version](../docs/battery-version.md#the-sensor-in-the-machine).
 6. **Cups.** Lift `Cup_door`, lift a cup by about 2 mm and pull it out.
 7. **Enclosure.** `Upper_shell` and `Lower_shell` lift straight up. `Cable_channel_cover` slides up. `Breadboard_drawer` slides out sideways.
+
+### The clicks of the adapter
+
+<img src="images/clicks.webp" width="100%" alt="Adapter A seen from the inside, with an orange click at the top and at the bottom of its side wall, and the holder with the matching orange notches.">
+
+Adapter A and adapter B hold on to `Main_holder` with four clicks: one at the top and one at the bottom of each side. The springs still push a little when the adapter is in, so it does not rattle.
+
+- To take the adapter out, pull it straight out. The calculated force is about 50 N, like lifting 5 kg.
+- **It does not go in all the way?** Clean the slanted gaps in the side walls. The upper springs need them to move.
+- **It is still loose?** Check that the holder and the adapter are both the new files.
 
 Next: [wiring](../README.md#wiring).

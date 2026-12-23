@@ -26,12 +26,12 @@
   <a href="#print-the-parts">Print</a> ·
   <a href="#wiring">Wiring</a> ·
   <a href="#build-and-flash">Build</a> ·
-  <a href="#camera-program">Camera program</a> ·
+  <a href="#other-boards">Other boards</a> ·
   <a href="#first-run">First run</a> ·
   <a href="#inside-the-code">Code</a>
 </p>
 
-Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. The sorting logic only talks to interfaces, so you can swap in your own motors, sensors or even another board.
+Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. I built it with an **ESP32 DevKit V1**, but the code is modular: the sorting logic only talks to interfaces, so you can swap in [your own motors](#other-motors), [sensors](#three-ways-to-see-the-colour) or [any other board that is big enough](#other-boards).
 
 > [!NOTE]
 > The project is still in development and has not sorted a whole bag on its own yet. Here is [what is still missing](#what-is-still-missing).
@@ -109,8 +109,8 @@ The camera is the default. Below, everything that belongs to only one of the thr
 
 | Part | Pieces | Notes |
 |---|:-:|---|
-| ESP32 DevKit V1 | 1 | |
-| NEMA 17 stepper motor | 2 | 1.8° per step, 5 mm shaft, 36.6 mm body. Mine are JK42HS34-0404, rated for 0.4 A. |
+| ESP32 DevKit V1 | 1 | the board I used, [others work too](#other-boards) |
+| NEMA 17 stepper motor | 2 | the motors I used, [others work too](#other-motors). 1.8° per step, 5 mm shaft, 36.6 mm body. Mine are JK42HS34-0404, rated for 0.4 A. |
 | Stepper driver with STEP and DIR | 2 | tested with a [DRV8825](https://www.pololu.com/product/2133) and a [DRV8880](https://www.pololu.com/product/2971) |
 | Electrolytic capacitor, 47 µF or more | 2 | one for each driver |
 | 12 V power supply | 1 | for the motors. With b or c a [battery](docs/battery-version.md#battery) works too. |
@@ -136,9 +136,20 @@ All STL files are in [`cad/`](cad/README.md), together with print settings, a ta
 
 Want to look around first? Open the [assembled model](cad/Assembled_view_only.stl) and turn it with your mouse.
 
+### Other motors
+
+I built it with two NEMA 17 motors, but any motor that is strong enough can take their place. It only needs a printed adapter that makes it fit. You don't have to draw it yourself: measure your motor, give the numbers to an AI together with the file [`cad/motor-dimensions.md`](cad/motor-dimensions.md), and it prepares the parts.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/other-motor-still.webp">
+  <img src="docs/images/other-motor.webp" width="100%" alt="Animation in six steps with an SG90 servo: measure the motor, write the prompt, print the adapter, put it together, swap the motor, and the sorter runs.">
+</picture>
+
+The **[ready prompt](docs/other-motors.md#the-prompt)** and the SG90 example are in [use another motor](docs/other-motors.md). The example is a design, it was not printed yet.
+
 ## Wiring
 
-The diagram shows the machine with the camera (a). For the colour sensor (b) use the [other diagram](docs/battery-version.md#wiring). Motors, drivers and slot sensor are the same.
+The diagram shows the machine with the camera (a). For the colour sensor (b) use the [other diagram](docs/battery-version.md#wiring). Motors, drivers and slot sensor are the same. The pins are the ones of the ESP32 DevKit V1.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/wiring-dark.svg">
@@ -208,6 +219,15 @@ idf.py set-target esp32
 idf.py build
 idf.py -p /dev/ttyUSB0 -b 115200 flash
 ```
+
+### Other boards
+
+This project was made on an ESP32 DevKit V1, but it is not tied to it. Everything that knows the board sits behind small interfaces, and the pins are in one file.
+
+- **Another ESP32:** change the pins and the pulse generator in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp). The firmware builds this way for the ESP32-S3 and the ESP32-C3, but it has not run on them.
+- **Any other board** with C++20, tasks and enough RAM: write new classes for the motor pulses, the sensors and the serial port. The sorter stays as it is.
+
+You can let an AI assistant do it: copy the **[ready prompt](docs/other-boards.md#the-prompt)**, fill in your board and send it.
 
 ## Camera program
 
@@ -338,7 +358,8 @@ components/external/      downloads the libraries
 tests/                    GoogleTest, runs on Linux without a board
 pc/                       the camera program for the PC, only for option a
 cad/                      STL files, Bambu Lab projects and the assembly guide
-docs/                     pictures, the battery version and your own sensor
+docs/                     pictures, the battery version, your own sensor, other motors
+                          and other boards
 ```
 
 ### Tests
