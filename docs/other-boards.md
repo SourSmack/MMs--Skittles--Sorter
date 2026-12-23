@@ -1,6 +1,6 @@
 # Use another board
 
-I built and tested this project with an **ESP32 DevKit V1**, but the code is modular. The sorter itself never touches a pin. It only talks to small interfaces for motors, sensors and tasks, so you can move it to another board by changing the parts behind them.
+The sorter is open to any development board that is big enough. I chose an **ESP32 DevKit V1**, and that is where I built and tested it. The sorting code never touches a pin. It only talks to small interfaces for motors, sensors and tasks, so you can move it to another board by changing the parts behind them.
 
 You do not have to do that by hand. Copy the [prompt](#the-prompt) below into an AI coding assistant and let it do the work.
 
