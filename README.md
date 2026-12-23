@@ -1,8 +1,9 @@
 <h1 align="center">M&M's and Skittles Sorter</h1>
 
 <p align="center">
-  An ESP32 machine that sorts candy by colour, one piece at a time.<br>
-  3D-printed, with two stepper motors and a webcam or a colour sensor.
+  A machine that sorts candy by colour, one piece at a time.<br>
+  3D-printed, with two stepper motors and a webcam or a colour sensor.<br>
+  I chose an ESP32 for it, but it is open to any development board.
 </p>
 
 <p align="center">
@@ -31,7 +32,7 @@
   <a href="#inside-the-code">Code</a>
 </p>
 
-Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. I built it with an **ESP32 DevKit V1**, but the code is modular: the sorting logic only talks to interfaces, so you can swap in [your own motors](#other-motors), [sensors](#three-ways-to-see-the-colour) or [any other board that is big enough](#other-boards).
+Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. I chose an **ESP32 DevKit V1**, but the sorter does not depend on it: the sorting logic only talks to interfaces, so you can swap in [your own motors](#other-motors), [sensors](#three-ways-to-see-the-colour) or [any other development board that is big enough](#other-boards).
 
 > [!NOTE]
 > The project is still in development and has not sorted a whole bag on its own yet. Here is [what is still missing](#what-is-still-missing).
@@ -207,13 +208,15 @@ After the first homing put the red cup under the chute. The other cups follow in
 
 ## Build and flash
 
+These steps are for the ESP32. For a different board see [other boards](#other-boards).
+
 Install [ESP-IDF v6.0.2](https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32/get-started/index.html) and open its terminal, so that `idf.py` works. The first build downloads all libraries.
 
 Before you build, set `COLOR_SENSOR` in [`main/config/HardwareConfig.hpp`](main/config/HardwareConfig.hpp) to [your choice](#three-ways-to-see-the-colour). If you use the camera, leave it as it is.
 
 ```bash
-git clone https://github.com/SourSmack/MMs--Skittles--Sorter--ESP32.git
-cd MMs--Skittles--Sorter--ESP32
+git clone https://github.com/SourSmack/MMs--Skittles--Sorter.git
+cd MMs--Skittles--Sorter
 
 idf.py set-target esp32
 idf.py build
@@ -222,7 +225,7 @@ idf.py -p /dev/ttyUSB0 -b 115200 flash
 
 ### Other boards
 
-This project was made on an ESP32 DevKit V1, but it is not tied to it. Everything that knows the board sits behind small interfaces, and the pins are in one file.
+I chose an ESP32 DevKit V1, but the sorter is open to any development board. Everything that knows the board sits behind small interfaces, and the pins are in one file.
 
 - **Another ESP32:** change the pins and the pulse generator in [`main/config/HardwareConfig.hpp`](main/config/HardwareConfig.hpp). The firmware builds this way for the ESP32-S3 and the ESP32-C3, but it has not run on them.
 - **Any other board** with C++20, tasks and enough RAM: write new classes for the motor pulses, the sensors and the serial port. The sorter stays as it is.

@@ -6,7 +6,7 @@
 #include "etl/string_view.h"
 
 /**
- * Simple colour sensor read by the ESP32: PolledColorSensor calls readColor() every PERIOD_MS and
+ * Simple colour sensor read by the board itself: PolledColorSensor calls readColor() every PERIOD_MS and
  * makes a SignallingSensorConcept of it. The names are the ones of CupsLayout, "unknown" is an empty
  * chamber and etl::nullopt a failed reading. See OwnColorSensor and Tcs34725.
  */
