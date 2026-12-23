@@ -18,6 +18,12 @@ constexpr CupsLayout cupsLayout {
     .unknownDegrees = 300 ,
 };
 
+/* 10 holes in each disk, 18° from the chamber to the chute. */
+constexpr DisksLayout disksLayout {
+    .stepsPerRevolution = Hardware::STEPS_PER_REV ,
+    .holes = 10 ,
+};
+
 //using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
 using SlideSensorType = TransoptorStub;
 using TaskType       = Mission< DefaultMissionPlatformBundle , DefaultMissionBehaviourBundle >;
@@ -199,7 +205,7 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
 
     disksEngine.emplace( Hardware::DISKS_ENGINE.step, Hardware::DISKS_ENGINE.dir, *disksPlanner, *disksStepper );
 
-    sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor, cupsLayout );
+    sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor, cupsLayout, disksLayout );
 
     return true;
 }
