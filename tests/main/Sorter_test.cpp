@@ -108,7 +108,7 @@ protected:
     TaskMOCK::Execution &execution() { return sorter->sortingTask.execution; }
 
     /* Gotowa kalibracja dysków - test sprawdza samo sortowanie. */
-    void setCalibration( const double flush , const double fetch ) { sorter->calibration = DisksCalibration{ 0 , flush , fetch }; }
+    void setCalibration( const double flush , const double fetch ) { sorter->calibration = DisksCalibration{ .firstFetch = 0 , .measuredFlush = flush , .flush = flush , .fetch = fetch }; }
 
     static constexpr uint32_t EQUAL_MESSAGES { GenericSorter::EQUAL_MESSAGES };
 
@@ -340,16 +340,19 @@ TEST_F( CameraFailuresTest , workingCameraSortsCandy ){
 class DisksCalibrationTest : public SorterTesting {
 protected:
     /* Dyski z 10 otworami i komora. Cukierek wpada w kroku `appearsAt` każdej podziałki ( 20 kroków ),
-     * a wypada `flushTurn` kroków dalej. */
+     * a wypada `flushTurn` kroków dalej. Dolny otwór zamyka się dopiero `closesAfter` kroków po
+     * wpadnięciu: jeśli dyski staną wcześniej, cukierek przelatuje na wylot i nikt go nie widzi. */
     struct Feeder {
         long position { 0 };
         long appearsAt { 7 };
         long flushTurn { 10 };
+        long closesAfter { 2 };
         size_t next { 0 };
         std::vector< std::string > candies;     /* kolory kolejnych cukierków, potem lejek jest pusty */
         std::string chamber;                    /* pusty napis - pusta komora */
         double cup { -1 };                      /* gdzie stoi karuzela */
         std::vector< std::pair< std::string , double > > dropped;   /* kolor i kubek */
+        size_t fellThrough { 0 };
 
         void turn( const long steps ) {
             for ( long i { 0 } ; i < steps ; ++i ) {
@@ -358,6 +361,9 @@ protected:
                 if ( inPitch == 0 && next < candies.size() ) chamber = candies[ next++ ];
                 if ( inPitch == flushTurn && !chamber.empty() ) { dropped.emplace_back( chamber , cup ); chamber.clear(); }
             }
+            const long stoppedAt = ( ( position - appearsAt ) % 20 + 20 ) % 20;
+            const bool stuck { flushTurn > 20 };
+            if ( stoppedAt < closesAfter && !stuck && !chamber.empty() ) { ++fellThrough; chamber.clear(); }
         }
         /* Kamera nie zna fioletowego - wysyła "unknown", tak samo jak dla pustej komory. */
         std::string seen() const { return chamber.empty() || chamber == "purple" ? "unknown" : chamber; }
@@ -366,11 +372,13 @@ protected:
     int silentAfter { -1 };     /* po tylu wiadomościach kamera milknie, -1 - nigdy */
     int stopAfter { -1 };       /* po tylu pytaniach zadanie ma się zatrzymać ( zgłasza to raz, jak Mission ), -1 - nigdy */
     double totalTurn { 0 };
+    int moves { 0 };            /* ruchy dysków */
+    int movesAtStop { -1 };     /* ruchy do chwili zgłoszenia zatrzymania, -1 - nie było */
 
     void SetUp() override {
         EXPECT_CALL( staticMethodsTaskMOCK , waitMS( _ ) ).Times( testing::AnyNumber() );
         EXPECT_CALL( engMockImpl , moveImpl( _ , _ , _ ) ).Times( testing::AnyNumber() )
-            .WillRepeatedly( [ this ]( const moveBlock_t &move , const moveInfo_t , const int ) { totalTurn += move.steps ; feeder.turn( std::lround( move.steps ) ); } );
+            .WillRepeatedly( [ this ]( const moveBlock_t &move , const moveInfo_t , const int ) { ++moves ; totalTurn += move.steps ; feeder.turn( std::lround( move.steps ) ); } );
         EXPECT_CALL( engMockImpl , moveToCupImpl( _ , _ , _ ) ).Times( testing::AnyNumber() )
             .WillRepeatedly( [ this ]( const moveBlock_t &move , const moveInfo_t , const int ) { feeder.cup = move.steps; } );
         EXPECT_CALL( (eventGroupMockImpl<DummyGroup, DummyMember>) , waitBits( _ , _ ) ).Times( testing::AnyNumber() )
@@ -383,29 +391,43 @@ protected:
         EXPECT_CALL( disksSensor , getSample() ).Times( testing::AnyNumber() )
             .WillRepeatedly( [ this ] { return SignallingSensorMOCK::messageOf( feeder.seen().c_str() ); } );
         EXPECT_CALL( execution() , stopRequested() ).Times( testing::AnyNumber() )
-            .WillRepeatedly( [ this ] { return stopAfter >= 0 && stopAfter-- == 0; } );
+            .WillRepeatedly( [ this ] {
+                const bool stop = stopAfter >= 0 && stopAfter-- == 0;
+                if ( stop ) movesAtStop = moves;
+                return stop;
+            } );
     }
 
     sorterErrFlags calibrate() { return sorter->calibrateDisks( execution() ); }
 };
 
-/* Dla każdego położenia początkowego dysków wynik jest ten sam - zależy od niego tylko firstFetch. */
-TEST_F( DisksCalibrationTest , sameResultFromEveryStartAngle ){
-    for ( long start { 0 } ; start < 20 ; ++start ) {
+/* Z każdego położenia początkowego dysków i dla otworów trochę dalej lub bliżej: po kalibracji
+ * cukierek leży w komorze, żaden następny nie przelatuje na wylot i nie trafia do złego kubka. */
+TEST_F( DisksCalibrationTest , worksFromEveryStartAngle ){
+    for ( const long flushTurn : { 10 , 11 , 12 } ) for ( long start { 0 } ; start < 20 ; ++start ) {
+        SCOPED_TRACE( "start " + std::to_string( start ) + " , flushTurn " + std::to_string( flushTurn ) );
         feeder = {};
-        feeder.candies = { "red" , "green" , "yellow" , "orange" };
-        feeder.flushTurn = 9;
+        const char *colors[] { "red" , "green" , "yellow" , "orange" };
+        for ( int i { 0 } ; i < 60 ; ++i ) feeder.candies.push_back( colors[ i % 4 ] );
+        feeder.flushTurn = flushTurn;
         feeder.position = start;
+        totalTurn = 0;
         setCalibration( 0 , 0 );
 
-        ASSERT_EQ( calibrate() , ErrCode::OK ) << start;
+        ASSERT_EQ( calibrate() , ErrCode::OK );
         const auto &measured = sorter->disksCalibration();
-        ASSERT_TRUE( measured ) << start;
-        EXPECT_DOUBLE_EQ( measured->flush , 9 ) << start;
-        EXPECT_DOUBLE_EQ( measured->fetch , 11 ) << start;
-        EXPECT_DOUBLE_EQ( measured->firstFetch , ( 7 - start + 20 - 1 ) % 20 + 1 ) << start;
-        /* następny cukierek czeka w komorze */
-        EXPECT_EQ( feeder.chamber , "green" ) << start;
+        ASSERT_TRUE( measured );
+        EXPECT_NEAR( measured->measuredFlush , 8 , 3 );
+        EXPECT_DOUBLE_EQ( measured->flush , 10 );
+        EXPECT_DOUBLE_EQ( measured->fetch , 10 );
+        EXPECT_FALSE( feeder.chamber.empty() );
+
+        const size_t lostBefore { feeder.fellThrough } , droppedBefore { feeder.dropped.size() };
+        ASSERT_EQ( sorter->sortCandyInChamber() , ErrCode::OK );
+        for ( int i { 0 } ; i < 20 ; ++i ) ASSERT_EQ( sorter->sortSingleCandy() , ErrCode::OK );
+        EXPECT_EQ( feeder.fellThrough , lostBefore );
+        EXPECT_EQ( feeder.dropped.size() , droppedBefore + 21 );
+        for ( const auto &[ color , cup ] : feeder.dropped ) EXPECT_DOUBLE_EQ( cup , layout.positionOf( color.c_str() ).steps );
     }
 }
 
@@ -422,18 +444,20 @@ TEST_F( DisksCalibrationTest , candyLeftInChamberIsSortedFirst ){
     EXPECT_EQ( feeder.chamber , "red" );
 }
 
-/* Fioletowy przelatuje niezauważony, więc zmierzony fetch jest o całą podziałkę za długi - pomiar się
- * powtarza i wychodzi poprawnie. */
+/* Po szybkim obrocie leży fioletowy, którego kamera nie zna: komora wygląda na pustą, więc pomiar się
+ * powtarza z następnymi cukierkami. */
 TEST_F( DisksCalibrationTest , unseenCandyRepeatsTheMeasurement ){
-    feeder.candies = { "red" , "purple" , "green" , "yellow" };
+    feeder.candies = { "red" , "purple" , "green" , "yellow" , "orange" };
+    feeder.position = 3;    /* pierwszy szybki obrót od razu łapie cukierka */
 
     ASSERT_EQ( calibrate() , ErrCode::OK );
-    EXPECT_DOUBLE_EQ( sorter->disksCalibration()->flush , 10 );
-    EXPECT_DOUBLE_EQ( sorter->disksCalibration()->fetch , 10 );
+    ASSERT_TRUE( sorter->disksCalibration() );
+    ASSERT_GE( feeder.dropped.size() , 3u );
+    EXPECT_EQ( feeder.dropped[ 1 ].first , "purple" );
     EXPECT_EQ( feeder.chamber , "yellow" );
 }
 
-/* Same niewidoczne co drugi - żadna próba nie daje jednej podziałki. */
+/* Co drugi jest niewidoczny - po żadnej próbie nie widać następnego cukierka. */
 TEST_F( DisksCalibrationTest , neverOnePitchFails ){
     for ( int i { 0 } ; i < 20 ; ++i ) { feeder.candies.push_back( "red" ); feeder.candies.push_back( "purple" ); }
 
@@ -464,12 +488,15 @@ TEST_F( DisksCalibrationTest , emptyFunnelWaitsUntilStopped ){
 
     EXPECT_EQ( calibrate() , ErrCode::OK );
     EXPECT_FALSE( sorter->disksCalibration() );
-    EXPECT_DOUBLE_EQ( totalTurn , 300 );
+    EXPECT_EQ( moves , 300 );
+    EXPECT_EQ( movesAtStop , 300 );
 }
 
-/* Prośba o zatrzymanie przychodzi raz i w dowolnej chwili - zawsze kończy kalibrację od razu. */
+/* Prośba o zatrzymanie przychodzi raz i w dowolnej chwili - po niej dyski już się nie ruszają. */
 TEST_F( DisksCalibrationTest , stopIsNeverLost ){
     for ( int after { 0 } ; after < 40 ; ++after ) {
+        moves = 0;
+        movesAtStop = -1;
         feeder = {};
         feeder.position = 9;
         feeder.chamber = "yellow";
@@ -478,7 +505,7 @@ TEST_F( DisksCalibrationTest , stopIsNeverLost ){
         stopAfter = after;
 
         EXPECT_EQ( calibrate() , ErrCode::OK ) << after;
-        if ( !sorter->disksCalibration() ) EXPECT_DOUBLE_EQ( totalTurn , after );
+        if ( !sorter->disksCalibration() ) EXPECT_EQ( moves , movesAtStop ) << after;
         else { EXPECT_GE( stopAfter , 0 ) << after; break; }    /* skończyła wcześniej - prośby jeszcze nie było */
     }
     EXPECT_TRUE( sorter->disksCalibration() );
@@ -490,7 +517,6 @@ TEST_F( DisksCalibrationTest , sortingAfterCalibrationHitsEveryCup ){
     const char *colors[] { "red" , "green" , "yellow" , "orange" , "blue" };
     for ( int i { 0 } ; i < 100 ; ++i ) feeder.candies.push_back( colors[ ( i * 7 + i / 5 ) % 5 ] );
     feeder.position = 13;
-    feeder.flushTurn = 9;
     EXPECT_CALL( disksSensor , listenIT() ).WillRepeatedly( Return( true ) );
     stopAfter = 120;
 
@@ -499,9 +525,11 @@ TEST_F( DisksCalibrationTest , sortingAfterCalibrationHitsEveryCup ){
     EXPECT_EQ( sorter->getStatus() , ErrCode::OK );
     ASSERT_GT( feeder.dropped.size() , 50u );
     for ( size_t i { 0 } ; i < feeder.dropped.size() ; ++i ) {
-        EXPECT_EQ( feeder.dropped[ i ].first , feeder.candies[ i ] ) << i;
         EXPECT_DOUBLE_EQ( feeder.dropped[ i ].second , layout.positionOf( feeder.dropped[ i ].first.c_str() ).steps ) << i;
     }
+    /* każdy cukierek z lejka jest policzony, najwyżej dwa przeleciały przy szukaniu pierwszego */
+    EXPECT_EQ( feeder.dropped.size() + feeder.fellThrough , feeder.next );
+    EXPECT_LE( feeder.fellThrough , 2u );
 }
 
 /* Silnik, który nie wystartuje, przerywa homing. */

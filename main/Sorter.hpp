@@ -253,19 +253,20 @@ public:
     }
 
     /**
-     * Measures the turns of the disks with real candies, one small turn at a time ( see
-     * DisksLayout::calibrationTurn() ). Both engines and the disks sensor must be running.
+     * Finds with real candies where the holes of the disks are, and sets the turns for sorting.
+     * Both engines and the disks sensor must be running.
      *
      * 1. A candy left in the chamber is dropped into its cup.
-     * 2. The disks turn until a candy appears ( firstFetch - depends on where they stood ).
-     * 3. They turn until it falls out into its cup ( flush ).
-     * 4. They turn until the next candy appears ( fetch ).
+     * 2. Quick turns until a candy lies in the chamber ( DisksLayout::searchTurn() ).
+     * 3. Small turns until it falls out into its cup ( DisksLayout::calibrationTurn() ).
+     * 4. One quick turn that must bring the next candy ( DisksLayout::fetchTurn() ).
      *
-     * `flush` and `fetch` must add up to one pitch of the holes. If they don't, a candy passed
-     * unseen ( e.g. a colour the camera doesn't know ) and points 3 and 4 are repeated, at most
-     * CALIBRATION_ATTEMPTS times in total. A difference of up to CALIBRATION_TOLERANCE turns is a
-     * rounding error of the measurement: `fetch` is then corrected to give exactly one pitch,
-     * otherwise the disks would drift away from the holes with every candy.
+     * Candies are never fetched in small turns: they would drop straight through both disks.
+     *
+     * Points 3 and 4 must give one pitch of the holes, up to CALIBRATION_TOLERANCE small turns. If
+     * they don't, or no candy came, the candy lay on the edge of a hole or one passed unseen ( e.g. a
+     * colour the camera doesn't know ). Points 2 - 4 are then repeated, at most CALIBRATION_ATTEMPTS
+     * times in total.
      *
      * Afterwards a candy is in the chamber, see sortCandyInChamber(). Without candies in the
      * funnel the disks turn until one appears or the task is asked to stop.
@@ -274,41 +275,37 @@ public:
      *
      * @return ErrCode::OK, also when it was asked to stop ( disksCalibration() is then empty ),
      *   ErrCode::disksSensor when the sensor stopped sending, or ErrCode::calibration when a candy
-     *   didn't fall out or no attempt gave one pitch.
+     *   didn't fall out or no attempt succeeded.
      */
     sorterErrFlags calibrateDisks( typename TaskType::Execution &execution ){
         DisksCalibration measured {} ;
         const double tolerance { CALIBRATION_TOLERANCE * disks.calibrationTurn() } ;
 
-        const auto message = readChamber() ;
-        if ( !message ) return ErrCode::disksSensor ;
-
-        if ( colorOf( *message ) != emptyChamber ){
-            slideEngine.moveToCup( cups.positionOf( colorOf( *message ) ) ) ;
-            if ( const auto dropped = turnDisksUntil( Chamber::empty , execution ) ; dropped.stopped() ) return dropped.error ;
-        }
-
-        const auto first = turnDisksUntil( Chamber::occupied , execution ) ;
-        if ( first.stopped() ) return first.error ;
-        measured.firstFetch = first.steps ;
-
         for ( uint32_t attempt { 0 } ; attempt < CALIBRATION_ATTEMPTS ; ++attempt ){
-            /* The candy falls out during the measurement - its cup must be there before. */
-            const auto candy = readChamber() ;
-            if ( !candy ) return ErrCode::disksSensor ;
-            slideEngine.moveToCup( cups.positionOf( colorOf( *candy ) ) ) ;
+            /* Left from before the start, or from the previous attempt. */
+            const auto message = readChamber() ;
+            if ( !message ) return ErrCode::disksSensor ;
+            if ( stateOf( *message ) == Chamber::occupied ){
+                if ( const auto dropped = dropSlowly( execution ) ; dropped.stopped() ) return dropped.error ;
+            }
 
-            const auto flush = turnDisksUntil( Chamber::empty , execution ) ;
-            if ( flush.stopped() ) return flush.error ;
+            const auto caught = turnDisksUntil( Chamber::occupied , disks.searchTurn() , execution ) ;
+            if ( caught.stopped() ) return caught.error ;
+            if ( attempt == 0 ) measured.firstFetch = caught.steps ;
 
-            const auto fetch = turnDisksUntil( Chamber::occupied , execution ) ;
-            if ( fetch.stopped() ) return fetch.error ;
+            const auto dropped = dropSlowly( execution ) ;
+            if ( dropped.stopped() ) return dropped.error ;
 
-            const double difference { flush.steps + fetch.steps - disks.pitch() } ;
-            if ( difference > tolerance || difference < -tolerance ) continue ;
+            disksEngine.move( moveBlock_t{ disks.fetchTurn() } ) ;
+            const auto next = readChamber() ;
+            if ( !next ) return ErrCode::disksSensor ;
 
-            measured.flush = flush.steps ;
-            measured.fetch = disks.pitch() - flush.steps ;
+            const double difference { dropped.steps + disks.fetchTurn() - disks.pitch() } ;
+            if ( stateOf( *next ) == Chamber::empty || difference > tolerance || difference < -tolerance ) continue ;
+
+            measured.measuredFlush = dropped.steps ;
+            measured.flush = disks.pitch() - disks.fetchTurn() + disks.flushMargin() ;
+            measured.fetch = disks.pitch() - measured.flush ;
             calibration = measured ;
             return ErrCode::OK ;
         }
@@ -413,7 +410,7 @@ private:
     static constexpr uint32_t EQUAL_MESSAGES        { 3 } ;
     static constexpr uint32_t MAX_MESSAGES          { 15 } ;
 
-    static constexpr uint32_t CALIBRATION_ATTEMPTS  { 5 } ;
+    static constexpr uint32_t CALIBRATION_ATTEMPTS  { 8 } ;
     static constexpr double   CALIBRATION_TOLERANCE { 3 } ;   /* in calibration turns */
 
     enum class Chamber : uint8_t { empty , occupied } ;
@@ -442,6 +439,10 @@ private:
         return { message.value().text , message.writtenBytes() } ;
     }
 
+    static Chamber stateOf( const typename DisksSensorType::message_t &message ){
+        return colorOf( message ) == emptyChamber ? Chamber::empty : Chamber::occupied ;
+    }
+
     /**
      * Waits until the disks stand still, then reads what the sensor sees now. Messages from before
      * are dropped.
@@ -467,17 +468,17 @@ private:
     }
 
     /**
-     * Turns the disks by DisksLayout::calibrationTurn() at a time until the chamber is as wanted.
-     * At least one turn is made.
+     * Turns the disks by `turn` at a time until the chamber is as wanted. At least one turn is made.
      *
      * @param wanted State of the chamber to wait for. Waiting for a candy has no limit ( the funnel
      *   may be empty ), a candy has to fall out within two pitches.
+     * @param turn Steps of one turn. The sensor looks after each.
      * @param execution Execution's view of the sorting task, checked for the request to stop.
      *
      * @return The steps made, or the error: ErrCode::disksSensor when the sensor stopped sending,
      *   ErrCode::calibration when the candy didn't fall out.
      */
-    DisksTurn turnDisksUntil( const Chamber wanted , typename TaskType::Execution &execution ){
+    DisksTurn turnDisksUntil( const Chamber wanted , const double turn , typename TaskType::Execution &execution ){
         DisksTurn turned {} ;
         const double limit { 2 * disks.pitch() } ;
 
@@ -486,19 +487,34 @@ private:
                 turned.error = ErrCode::calibration ;
                 return turned ;
             }
-            disksEngine.move( moveBlock_t{ disks.calibrationTurn() } ) ;
-            turned.steps += disks.calibrationTurn() ;
+            disksEngine.move( moveBlock_t{ turn } ) ;
+            turned.steps += turn ;
 
             const auto message = readChamber() ;
             if ( !message ){
                 turned.error = ErrCode::disksSensor ;
                 return turned ;
             }
-            const auto seen = colorOf( *message ) == emptyChamber ? Chamber::empty : Chamber::occupied ;
-            if ( seen == wanted ) return turned ;
+            if ( stateOf( *message ) == wanted ) return turned ;
         }
         turned.interrupted = true ;
         return turned ;
+    }
+
+    /**
+     * Drops the candy from the chamber into its cup in small turns, to see when it falls out.
+     *
+     * @param execution Execution's view of the sorting task, checked for the request to stop.
+     *
+     * @return As turnDisksUntil().
+     */
+    DisksTurn dropSlowly( typename TaskType::Execution &execution ){
+        /* The cup must be there before the candy falls. */
+        const auto candy = readChamber() ;
+        if ( !candy ) return DisksTurn{ .steps = 0 , .error = ErrCode::disksSensor } ;
+        slideEngine.moveToCup( cups.positionOf( colorOf( *candy ) ) ) ;
+
+        return turnDisksUntil( Chamber::empty , disks.calibrationTurn() , execution ) ;
     }
 
     /**

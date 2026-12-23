@@ -70,18 +70,17 @@ Before the first candy the machine finds out where everything stands.
 
 **2. Empty the chamber.** If a candy is still in there, it goes to its cup.
 
-**3. Measure the discs.** The discs turn 1.8° at a time, and the camera looks after every step:
+**3. Find the holes.** The discs start at a random angle, so the machine uses real candies to find out where the holes are:
 
-| Turn until | What it tells |
+| The discs turn | Until |
 |---|---|
-| a candy appears | nothing yet, because the discs started at a random angle |
-| it falls out | how far to turn to drop a candy |
-| the next one appears | how far to turn to fetch a candy |
+| in quick turns of 12.6° | a candy lies in the chamber |
+| 1.8° at a time | the candy falls out, so there is a hole right here |
+| once, by a quick 21.6° | the next candy should lie in the chamber |
 
-The last two turns must add up to 36°, the distance between two holes. If they do not, a candy slipped through unseen and the machine measures again. The candies of the measurement land in the right cups too.
+If the next candy is there and the turns fit the 36° between two holes, sorting begins. If not, the machine tries again, up to eight times. The candies it sees go to the right cups. A few candies can still drop through unseen before sorting begins (up to four in the simulation), and they land in whatever cup is under the chute.
 
-> [!WARNING]
-> In a physics simulation this measurement often fails. When the discs turn this slowly, a candy can drop through both holes before the camera sees it. See [what is still missing](#what-is-still-missing).
+**Why are candies only fetched in quick turns?** In a slow turn the upper hole lets the candy go while the lower hole is still partly open. The candy then drops straight through both discs.
 
 *All animations are rendered from the STL files in this repository. The candies are a physics simulation.*
 
@@ -214,10 +213,10 @@ The green square in the preview must show only the candy, without the walls or t
 
 **3. Set the carousel.** Skip this if the [slot sensor](#slot-sensor) is connected. With the 12 V off, turn the carousel by hand until the red cup is under the chute. The firmware counts all cups from there.
 
-**4. Start.** Fill the funnel, switch on the 12 V and start the [camera program](#camera-program). Then press **EN** on the ESP32. The [start-up](#start-up) runs first: the discs turn in small steps for about half a minute. After that the sorting loop begins.
+**4. Start.** Fill the funnel, switch on the 12 V and start the [camera program](#camera-program). Then press **EN** on the ESP32. The [start-up](#start-up) runs first: the discs turn in quick and small steps for about half a minute. After that the sorting loop begins.
 
 > [!TIP]
-> Start with a few candies that are not purple. The camera program does not know purple and takes such a candy for an empty chamber. The start-up notices this and measures again, but it gives up after five tries.
+> Start with a few candies that are not purple. The camera program does not know purple and takes such a candy for an empty chamber. The start-up notices this and measures again, but it gives up after eight tries.
 
 ### Change the cups
 
@@ -274,7 +273,7 @@ If something does not work, start here:
 | The motor stalls when it goes faster | Mine ran at 1200 steps/s without load and stalled at 1500. |
 | The ESP32 does not start while the drivers have power | D12 has to be low during start-up. Check that the driver does not pull it up. |
 | Flashing fails or stops half-way | Close the camera program, it uses the same USB port. Use `-b 115200`. If it still fails, just try again. |
-| The discs turn in small steps and never stop | No candy was seen. Check that the funnel is not empty and that the green square of the [camera program](#camera-program) shows the candy. |
+| The discs turn in short moves and never stop | No candy was seen. Check that the funnel is not empty and that the green square of the [camera program](#camera-program) shows the candy. |
 | The discs turn, then everything stops | A candy is stuck, the camera program stopped sending, or the start-up saw too many purple candies. Press **EN** to start again. |
 | The carousel turns and never stops | Only with a real slot sensor: the flag does not block the light, or D25 or D26 has no contact. |
 | No more log messages after the start | That is normal. The camera link takes over the USB port. |
@@ -329,8 +328,7 @@ idf.py build
 
 ## What is still missing
 
-- [ ] **A better way to fetch at start-up.** The [start-up](#start-up) passes the software tests, but in a physics simulation with the printed parts the slow turn lets candies drop straight through. In the same simulation a quick turn to fetch and a slow one only to drop worked from all ten start angles tried.
-- [ ] **A test on the real machine.** The start-up and the new sorting loop have not run on the machine yet.
+- [ ] **A test on the real machine.** The [start-up](#start-up) and the new sorting loop passed the software tests and a physics simulation with the printed parts, but they have not run on the machine yet.
 - [ ] **Slot sensor.** It is ordered. The class and the printed parts are ready, see [Slot sensor](#slot-sensor). Until then you set the carousel by hand.
 - [ ] **Purple.** The camera program knows red, orange, yellow, green, blue and brown, but not purple. It takes a purple candy for an empty chamber. The candy lands in the sixth cup, the purple cup stays empty, and the start-up has to measure again.
 - [ ] **Battery version.** Adapter B holds a TCS34725 colour sensor, but there is no driver for it, see [battery version](docs/battery-version.md).
