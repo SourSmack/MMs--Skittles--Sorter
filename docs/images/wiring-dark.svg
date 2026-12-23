@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Wiring of the candy sorter</title>
-<desc id="d">GPIO14 and GPIO27 go to STEP and DIR of the disc driver, GPIO13 and GPIO12 to STEP and DIR of the carousel driver. SLEEP and RESET of both drivers go to 3V3. All grounds are common. A 12 V supply feeds VMOT of both drivers, with a capacitor at each driver. The webcam and the ESP32 are connected to the PC by USB.</desc>
+<desc id="d">GPIO14 and GPIO27 go to STEP and DIR of the disc driver, GPIO13 and GPIO12 to STEP and DIR of the carousel driver. SLEEP and RESET of both drivers go to 3V3. All grounds are common. Slot sensor: GPIO25 feeds its LED through 220 ohms, its phototransistor sits between 3V3 and GPIO26. A 12 V supply feeds VMOT of both drivers, with a capacitor at each driver. The webcam and the ESP32 are connected to the PC by USB.</desc>
 <path d="M390 185 L423 185 Q432 185 432 176 L432 109 Q432 100 441 100 L560 100" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M390 185 L423 185 Q432 185 432 176 L432 109 Q432 100 441 100 L560 100" fill="none" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
 <path d="M390 213 L443 213 Q452 213 452 204 L452 137 Q452 128 461 128 L560 128" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M390 213 L443 213 Q452 213 452 204 L452 137 Q452 128 461 128 L560 128" fill="none" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
 <path d="M390 322 L443 322 Q452 322 452 331 L452 438 Q452 447 461 447 L560 447" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M390 322 L443 322 Q452 322 452 331 L452 438 Q452 447 461 447 L560 447" fill="none" stroke="#3fb950" stroke-width="3" stroke-linecap="round"/>
@@ -35,8 +35,14 @@
 <path d="M700 444 L858 444" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M700 444 L858 444" fill="none" stroke="#3fb950" stroke-width="3" stroke-linecap="round"/>
 <path d="M700 466 L858 466" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M700 466 L858 466" fill="none" stroke="#ff7b72" stroke-width="3" stroke-linecap="round"/>
 <path d="M700 488 L858 488" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M700 488 L858 488" fill="none" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
-<path d="M180 267 L240 267" fill="none" stroke="#0d1117" stroke-width="10"/><path d="M180 267 L240 267" fill="none" stroke="#9198a1" stroke-width="6" stroke-linecap="round"/>
+<path d="M180 267 L220 267" fill="none" stroke="#0d1117" stroke-width="10"/><path d="M180 267 L220 267" fill="none" stroke="#9198a1" stroke-width="6" stroke-linecap="round"/>
 <path d="M100 196 L100 226" fill="none" stroke="#0d1117" stroke-width="10"/><path d="M100 196 L100 226" fill="none" stroke="#9198a1" stroke-width="6" stroke-linecap="round"/>
+<path d="M150 346 L220 346" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M150 346 L220 346" fill="none" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"/>
+<path d="M150 370 L220 370" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M150 370 L220 370" fill="none" stroke="#aab2bd" stroke-width="3" stroke-linecap="round"/>
+<path d="M150 394 L220 394" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M150 394 L220 394" fill="none" stroke="#f0883e" stroke-width="3" stroke-linecap="round"/>
+<path d="M150 418 L220 418" fill="none" stroke="#0d1117" stroke-width="7"/><path d="M150 418 L220 418" fill="none" stroke="#3fb950" stroke-width="3" stroke-linecap="round"/>
+<rect x="168" y="339" width="34" height="14" rx="3" fill="#0d1117" stroke="#e6edf3" stroke-width="2"/>
+<text x="185" y="332" font-size="14" fill="#9198a1" text-anchor="middle" font-weight="400">220 Ω</text>
 <rect x="20" y="126" width="160" height="70" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
 <text x="100" y="156" font-size="16" fill="#e6edf3" text-anchor="middle" font-weight="600">USB webcam</text>
 <text x="100" y="178" font-size="14" fill="#9198a1" text-anchor="middle" font-weight="400">+ LED disc</text>
@@ -44,11 +50,30 @@
 <text x="100" y="257" font-size="18" fill="#e6edf3" text-anchor="middle" font-weight="600">PC</text>
 <text x="100" y="280" font-size="14" fill="#9198a1" text-anchor="middle" font-weight="400">names the colour</text>
 <text x="100" y="298" font-size="14" fill="#9198a1" text-anchor="middle" font-weight="400">(OpenCV)</text>
-<text x="210" y="250" font-size="13" fill="#9198a1" text-anchor="middle" font-weight="500">USB</text>
-<rect x="240" y="140" width="150" height="240" rx="12" fill="#1b3a5c" stroke="#1b3a5c" stroke-width="1.5"/>
-<rect x="262" y="157" width="62" height="40" rx="4" fill="#c9d1d9"/><rect x="268" y="163" width="50" height="28" rx="2" fill="none" stroke="#8b949e"/>
-<text x="254" y="240" font-size="19" fill="#ffffff" text-anchor="start" font-weight="700">ESP32</text>
-<text x="254" y="261" font-size="14" fill="#b6cbe2" text-anchor="start" font-weight="400">DevKit V1</text>
+<text x="200" y="250" font-size="13" fill="#9198a1" text-anchor="middle" font-weight="500">USB</text>
+<rect x="20" y="324" width="130" height="116" rx="12" fill="#2b3038" stroke="#2b3038" stroke-width="1.5"/>
+<text x="85" y="462" font-size="17" fill="#e6edf3" text-anchor="middle" font-weight="600">Slot sensor</text>
+<text x="85" y="482" font-size="14" fill="#9198a1" text-anchor="middle" font-weight="400">TCST1103</text>
+<circle cx="150" cy="346" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="137" y="351" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">LED +</text>
+<circle cx="150" cy="370" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="137" y="375" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">E</text>
+<circle cx="150" cy="394" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="137" y="399" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">+</text>
+<circle cx="150" cy="418" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="137" y="423" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D</text>
+<rect x="220" y="140" width="170" height="300" rx="12" fill="#1b3a5c" stroke="#1b3a5c" stroke-width="1.5"/>
+<rect x="274" y="157" width="62" height="40" rx="4" fill="#c9d1d9"/><rect x="280" y="163" width="50" height="28" rx="2" fill="none" stroke="#8b949e"/>
+<text x="305" y="240" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="700">ESP32</text>
+<text x="305" y="261" font-size="14" fill="#b6cbe2" text-anchor="middle" font-weight="400">DevKit V1</text>
+<circle cx="220" cy="346" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="233" y="351" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D25</text>
+<circle cx="220" cy="370" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="233" y="375" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">GND</text>
+<circle cx="220" cy="394" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="233" y="399" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">3V3</text>
+<circle cx="220" cy="418" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
+<text x="233" y="423" font-size="14" fill="#ffffff" text-anchor="start" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D26</text>
 <circle cx="390" cy="185" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
 <text x="377" y="190" font-size="14" fill="#ffffff" text-anchor="end" font-weight="500" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace">D14</text>
 <circle cx="390" cy="213" r="5.5" fill="#f2cc60" stroke="#00000055" stroke-width="1"/>
@@ -124,8 +149,6 @@
 <text x="842" y="306" font-size="19" fill="#aab2bd" text-anchor="start" font-weight="700">−</text>
 <circle cx="830" cy="262" r="5.5" fill="#ff6b6b"/>
 <circle cx="830" cy="300" r="5.5" fill="#aab2bd"/>
-<text x="20" y="452" font-size="14" fill="#9198a1" text-anchor="start" font-weight="400">Coil A: black + green</text>
-<text x="20" y="474" font-size="14" fill="#9198a1" text-anchor="start" font-weight="400">Coil B: red + blue</text>
-<text x="20" y="500" font-size="14" fill="#9198a1" text-anchor="start" font-weight="400">Capacitors: 47 µF or more,</text>
-<text x="20" y="520" font-size="14" fill="#9198a1" text-anchor="start" font-weight="400">right at each driver</text>
+<text x="220" y="502" font-size="14" fill="#9198a1" text-anchor="start" font-weight="400">Coil A: black + green, coil B: red + blue</text>
+<text x="220" y="524" font-size="14" fill="#9198a1" text-anchor="start" font-weight="400">Capacitors: 47 µF or more, right at each driver</text>
 </svg>

@@ -25,7 +25,7 @@ Print folders 1, 4 and 5, and **one** of the two adapters:
 | Adapter | Folder | For |
 |:-:|---|---|
 | **A** | `2_Adapter_A_camera` | A webcam and an LED disc. The firmware uses this one. |
-| **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). The firmware has no driver for it yet. |
+| **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). The firmware has no driver for it yet, see the [battery version](../docs/battery-version.md). |
 
 All files together, with both adapters, take about **85 hours** and **1.3 kg** of filament. The strong parts in PETG add a few hours.
 
@@ -188,7 +188,7 @@ The parts are made for these sizes. Check yours first.
 | Clamp coupler | 25 mm long, 13.8 mm outer diameter, bores 5.0 and 6.8 mm. The 5 mm bore is 12.5 mm deep. The screw heads must stay inside the 13.8 mm. |
 | Motor | NEMA 17, body 36.6 mm high without the round collar |
 | LED disc | 25.8 mm diameter, 3 mm holes, 21 mm between the hole centres |
-| Slot sensor | 6.2 × 11.8 mm, slot 3.9 mm |
+| Slot sensor | 6.2 × 11.8 mm, slot 3.9 mm. By its datasheet a TCST1103 (6.3 × 11.9 mm, slot 3.1 mm) fits too: the pocket is 6.6 × 12.2 mm and the flag 1.4 mm thick. |
 | Breadboard | full size, 165 × 55 mm. A smaller one fits too. |
 
 If something is tight:
@@ -200,7 +200,7 @@ If something is tight:
 
 - 2 × NEMA 17 stepper motor, 36.6 mm body, 5 mm shaft
 - 2 × clamp coupler, 5 to 6.8 mm
-- 1 × slot sensor
+- 1 × slot sensor, for example a TCST1103
 - Camera and a 25.8 mm LED disc (adapter A), or a TCS34725 board (adapter B)
 
 | Screws | Pieces |
@@ -215,11 +215,11 @@ If something is tight:
 
 ## Assembly
 
-1. **Lower motor.** Stand it in the 2.6 mm recess of `Base_plate`, with the connector towards the channel that leads to the cable hole. Put the cable down through that hole. `Lower_motor_mount` goes over the motor. Screw it to the base plate with four M3 × 12, heads in the pockets under the base. The slot sensor goes into the tower on the motor mount.
+1. **Lower motor.** Stand it in the 2.6 mm recess of `Base_plate`, with the connector towards the channel that leads to the cable hole. Put the cable down through that hole. `Lower_motor_mount` goes over the motor. Screw it to the base plate with four M3 × 12, heads in the pockets under the base. The slot sensor goes into the tower on the motor mount. Its legs and wires go down through the hole in the tower.
 2. **Carousel.** Put `Carousel_plate`, `Coupler_cap` and the clamp coupler on the lower motor shaft. Leave a gap of 1.5 mm between the motor collar and the carousel plate. `Sensor_flag` sits on the carousel plate and passes through the slot sensor when the carousel turns.
 3. **Discs.** Slide `Lower_disc` into the slot of `Main_holder` **on the bench**, before the holder goes onto the posts. `Upper_disc`, the six disc spacers and `Lower_disc` turn together. Set the height so that the lower disc floats in the middle of its slot, with about 0.5 mm above and below.
 4. **Upper motor.** It hangs under `Upper_motor_plate`, which sits on the four 19 mm motor spacers. Screw the plate to the motor with four M3 × 8.
-5. **Adapter.** Slide adapter A or B into the holder bay from the outside until it clicks. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down.
+5. **Adapter.** Slide adapter A or B into the holder bay from the outside until it clicks. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down. How the sensor board goes into adapter B is described in the [battery version](../docs/battery-version.md#the-sensor-in-the-machine).
 6. **Cups.** Lift `Cup_door`, lift a cup by about 2 mm and pull it out.
 7. **Enclosure.** `Upper_shell` and `Lower_shell` lift straight up. `Cable_channel_cover` slides up. `Breadboard_drawer` slides out sideways.
 
