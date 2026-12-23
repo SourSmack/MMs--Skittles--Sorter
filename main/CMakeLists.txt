@@ -3,7 +3,6 @@ idf_component_register(
         "esp_app_main.cpp"
     INCLUDE_DIRS
         "."
-        "app"
         "config"
     REQUIRES
         dto

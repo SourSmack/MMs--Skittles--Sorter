@@ -36,7 +36,7 @@ My toolchain: [for example ESP-IDF, STM32CubeIDE, Pico SDK, or "choose for me"]
 
 The project runs on an ESP32 DevKit V1 with ESP-IDF v6.0.2, FreeRTOS and C++20.
 Before you change anything, read README.md, docs/other-boards.md,
-main/config/HardwareConfig.hpp, main/app/ColorSensorOption.hpp,
+main/config/HardwareConfig.hpp, main/config/ColorSensorOption.hpp,
 main/esp_app_main.cpp and all files in components/interfaces/.
 
 Do not change the logic. These folders do not depend on the board:
