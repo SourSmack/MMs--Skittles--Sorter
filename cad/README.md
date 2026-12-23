@@ -24,8 +24,10 @@ Print folders 1, 4 and 5, and **one** of the two adapters:
 
 | Adapter | Folder | For |
 |:-:|---|---|
-| **A** | `2_Adapter_A_camera` | A webcam and an LED disc. The firmware uses this one. |
-| **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). The code for it was never tried with a real sensor, see the [battery version](../docs/battery-version.md). |
+| **A** | `2_Adapter_A_camera` | A webcam and an LED disc. This is the default of the firmware, `ColorSensor::camera`. |
+| **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). Choose `ColorSensor::tcs34725` in the firmware. It was never tried with a real sensor, see the [battery version](../docs/battery-version.md). |
+
+For [your own sensor](../docs/own-sensor.md) there is no adapter. See if it fits into one of these two, or draw your own for the bay in `Main_holder`. The firmware setting is explained in [three ways to see the colour](../README.md#three-ways-to-see-the-colour).
 
 All files together, with both adapters, take about **85 hours** and **1.3 kg** of filament. The strong parts in PETG add a few hours.
 

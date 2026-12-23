@@ -15,6 +15,8 @@ This version works without a PC. A TCS34725 colour sensor looks at the candy, an
 
 The motors, the drivers, the slot sensor and all other printed parts stay the same.
 
+This is option **b** of the [three ways to see the colour](../README.md#three-ways-to-see-the-colour). The battery is not a must: the colour sensor works the same with the 12 V supply, and [your own sensor](own-sensor.md) can run from the battery too.
+
 ## The sensor in the machine
 
 <img src="images/color-sensor.webp" width="100%" alt="Section of the sorting head with adapter B. The colour sensor board stands at an angle behind a window and looks at a yellow candy on the lower disc.">

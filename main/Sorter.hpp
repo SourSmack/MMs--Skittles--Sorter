@@ -36,7 +36,7 @@
 #define makeIsr  true 
 #define enqueMove true 
 
-/* The camera sends it when it sees no candy. */
+/* The camera or sensor sends it when it sees no candy. */
 constexpr etl::string_view emptyChamber{ "unknown" };
 /* Infinite steps: the engine spins until it is stopped ( homing ). */
 constexpr moveBlock_t spinForever{ etl::numeric_limits< double >::infinity() } ;
@@ -264,7 +264,7 @@ public:
      * Candies are never fetched in small turns: they would drop straight through both disks.
      *
      * If the candy of point 3 was stuck ( DisksLayout::longestFlush() ) or point 4 brought none, e.g.
-     * because its colour is unknown to the camera, points 2 - 4 are repeated, at most
+     * because its colour is unknown to the sensor, points 2 - 4 are repeated, at most
      * CALIBRATION_ATTEMPTS times in total.
      *
      * Afterwards a candy is in the chamber, see sortCandyInChamber(). Without candies in the
@@ -398,7 +398,7 @@ private:
 
     
 
-    /* move() returns up to about 130 ms before the motor stops and the picture of the camera is
+    /* move() returns up to about 130 ms before the motor stops and the picture of a camera is
      * late too - messages older than this show the previous state of the chamber. */
     static constexpr uint32_t SETTLE_MS             { 400 } ;
     static constexpr uint32_t MESSAGE_WAIT_MS       { 1000 } ;
@@ -407,7 +407,7 @@ private:
     static constexpr uint32_t MAX_MESSAGES          { 15 } ;
 
     static constexpr uint32_t CALIBRATION_ATTEMPTS  { 8 } ;
-    /* So many candies may drop before the disks stop, more means that the camera is too slow. */
+    /* So many candies may drop before the disks stop, more means that the sensor is too slow. */
     static constexpr uint32_t CATCH_ATTEMPTS        { 8 } ;
 
     enum class Chamber : uint8_t { empty , occupied } ;

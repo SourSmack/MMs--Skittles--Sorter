@@ -6,7 +6,7 @@
 #include "moveStructures.hpp"
 
 /**
- * One cup: the colour the camera sends for it and the angle of the slide pointing at it.
+ * One cup: the colour name the camera or sensor sends for it and the angle of the slide pointing at it.
  */
 struct Cup {
     etl::string_view color ;
@@ -44,7 +44,7 @@ struct CupsLayout {
     /**
      * Finds the cup of a colour.
      *
-     * @param color Colour sent by the camera. It must match exactly, including the letter case.
+     * @param color Colour sent by the camera or sensor. It must match exactly, including the letter case.
      *
      * @return Absolute position of the slide at the cup, the unknown cup for any other colour.
      */

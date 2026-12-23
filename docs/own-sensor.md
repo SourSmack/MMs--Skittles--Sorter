@@ -1,6 +1,6 @@
 # Your own colour sensor
 
-You can use any sensor that tells the colours of the candies apart. You write two short functions. The rest is done: the task that calls them, the messages to the sorter, and the stop when the sensor fails.
+This is option **c** of the [three ways to see the colour](../README.md#three-ways-to-see-the-colour). You can use any sensor that tells the colours of the candies apart. You write two short functions. The rest is done: the task that calls them, the messages to the sorter, and the stop when the sensor fails.
 
 > [!NOTE]
 > The code around your functions passes the software tests, but it has not run on the machine yet.
@@ -63,6 +63,7 @@ Then build and flash.
 
 - **Speed:** from the moment a candy falls in, your sensor and the motor have about 0.35 s together. That is why slow sensors do not work well, see [start-up](../README.md#start-up).
 - **Empty chamber:** the discs move under your sensor during the search. It must say `"unknown"` as long as there is no candy, also when a hole passes by.
+- **Holder:** adapters A and B are made for a webcam and for a TCS34725 board, see [what to print](../cad/README.md#what-to-print). Another sensor may need its own adapter and its own light.
 - **Pins:** D12, D13, D14, D25, D26 and D27 are taken by the motors and the slot sensor. D34 to D39 can only read.
 
 ## Sensors on another computer
