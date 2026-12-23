@@ -7,6 +7,7 @@ idf_component_register(
         "ScurvePlanner_test.cpp"
         "Mission_test.cpp"
         "RetryPolicy_test.cpp"
+        "ColorSensors_test.cpp"
         "../../main/Sorter.hpp"
     INCLUDE_DIRS
 

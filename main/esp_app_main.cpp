@@ -6,8 +6,7 @@
 #include "FastAccelWrapper.hpp"
 #include "Transoptor.hpp"
 #include "TransoptorStub.hpp"
-#include "Camera.hpp"
-#include "SynchEsp.hpp"
+#include "ColorSensorOption.hpp"
 #include "esp_log.h"
 #include "HardwareConfig.hpp"
 
@@ -16,6 +15,12 @@ constexpr CupsLayout cupsLayout {
     .stepsPerRevolution = Hardware::STEPS_PER_REV ,
     .cups = {{ { "red" , 0 } , { "orange" , 60 } , { "yellow" , 120 } , { "purple" , 180 } , { "green" , 240 } }} ,
     .unknownDegrees = 300 ,
+};
+
+/* 10 holes in each disk, 18° from the chamber to the chute. */
+constexpr DisksLayout disksLayout {
+    .stepsPerRevolution = Hardware::STEPS_PER_REV ,
+    .holes = 10 ,
 };
 
 //using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
@@ -33,13 +38,8 @@ struct NemaBehaviour : DefaultMissionBehaviourBundle { using FromMission = NemaF
 using NemaTaskType   = Mission< DefaultMissionPlatformBundle , NemaBehaviour >;
 using EngineType     = Nema<PlannerType, StepperType, NemaTaskType>;
 
-/**
- * Behaviour bundle of the camera's UART. Only FromExecution differs from the default: it has
- * Camera's own bit `inputDetected`.
- */
-struct CameraBehaviour : Sync::DefaultBehaviourBundle { using FromExecution = CameraFromExecutionEvent ; } ;
-using CameraUart     = Sync::EspUart< CameraMessage , 32 , Sync::DefaultPlatformBundle , CameraBehaviour >;
-using CameraType     = Camera< CameraUart >;
+/* Camera , TCS34725 or your own sensor: chosen with Hardware::COLOR_SENSOR. */
+using ColorSensorType = ColorSensorOption< Hardware::COLOR_SENSOR >;
 
 using genericSorter = Sorter<
     EventFlagsType,
@@ -47,7 +47,7 @@ using genericSorter = Sorter<
     EngineType,
     SlideSensorType,
     EngineType,
-    CameraType
+    ColorSensorType::type
 >;
 
 /**
@@ -63,7 +63,7 @@ struct UserHardwareConfiguration
     etl::optional< PlannerType > slidePlanner;
     etl::optional< EngineType > slideEngine;
 
-    etl::optional< CameraType > disksSensor;
+    etl::optional< ColorSensorType::type > disksSensor;
     etl::optional< StepperType > disksStepper;
     etl::optional< PlannerType > disksPlanner;
     etl::optional< EngineType > disksEngine;
@@ -188,8 +188,8 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
 
     slideEngine.emplace( Hardware::SLIDE_ENGINE.step, Hardware::SLIDE_ENGINE.dir, *slidePlanner, *slideStepper );
 
-    /* Camera owns its EspUart (and its task) - construct in place , the arguments go to EspUart. */
-    disksSensor.emplace( Hardware::cameraUartConfig(), Hardware::CAMERA_UART, Hardware::CAMERA_RX, Hardware::CAMERA_TX );
+    /* Every colour sensor owns a task - constructed in place. */
+    ColorSensorType::create( disksSensor );
 
     if ( disksStepper = StepperType::create( Hardware::DISKS_ENGINE.step, Hardware::DISKS_ENGINE.dir, Hardware::STEP_GENERATOR );
          disksStepper == etl::nullopt )
@@ -199,7 +199,7 @@ bool peripheralsCreation( UserHardwareConfiguration &peripherals , etl::optional
 
     disksEngine.emplace( Hardware::DISKS_ENGINE.step, Hardware::DISKS_ENGINE.dir, *disksPlanner, *disksStepper );
 
-    sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor, cupsLayout );
+    sorter.emplace( *eventFlags, *slideEngine, *slideSensor, *disksEngine, *disksSensor, cupsLayout, disksLayout );
 
     return true;
 }

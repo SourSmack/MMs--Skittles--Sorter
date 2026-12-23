@@ -2,8 +2,8 @@ if(IDF_TARGET STREQUAL "linux")
     set(PLATFORM_DRIVERS esp_linux_stubs)
     set(PLATFORM_DRIVER_TARGETS idf::esp_linux_stubs)
 else()
-    set(PLATFORM_DRIVERS esp_driver_gpio esp_driver_uart)
-    set(PLATFORM_DRIVER_TARGETS idf::esp_driver_gpio idf::esp_driver_uart)
+    set(PLATFORM_DRIVERS esp_driver_gpio esp_driver_uart esp_driver_i2c)
+    set(PLATFORM_DRIVER_TARGETS idf::esp_driver_gpio idf::esp_driver_uart idf::esp_driver_i2c)
 endif()
 
 idf_component_register(

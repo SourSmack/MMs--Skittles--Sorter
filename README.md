@@ -2,7 +2,7 @@
 
 <p align="center">
   An ESP32 machine that sorts candy by colour, one piece at a time.<br>
-  3D-printed, with two stepper motors and a webcam.
+  3D-printed, with two stepper motors and a webcam or a colour sensor.
 </p>
 
 <p align="center">
@@ -21,10 +21,11 @@
 
 <p align="center">
   <a href="#how-it-works">How it works</a> ·
+  <a href="#three-ways-to-see-the-colour">Camera or sensor</a> ·
   <a href="#what-you-need">What you need</a> ·
   <a href="#print-the-parts">Print</a> ·
   <a href="#wiring">Wiring</a> ·
-  <a href="#build-and-flash">Build and flash</a> ·
+  <a href="#build-and-flash">Build</a> ·
   <a href="#camera-program">Camera program</a> ·
   <a href="#first-run">First run</a> ·
   <a href="#inside-the-code">Code</a>
@@ -33,14 +34,14 @@
 Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. The sorting logic only talks to interfaces, so you can swap in your own motors, sensors or even another board.
 
 > [!NOTE]
-> The project is still in development and does not sort reliably yet. Here is [what is still missing](#what-is-still-missing).
+> The project is still in development and has not sorted a whole bag on its own yet. Here is [what is still missing](#what-is-still-missing).
 
 ## How it works
 
 Every candy goes through the same four steps:
 
 1. **Fetch.** The discs turn 18°. One candy falls from the upper disc into the chamber.
-2. **See.** The webcam looks into the chamber. A program on the PC names the colour and sends it to the ESP32.
+2. **See.** A webcam or a colour sensor looks into the chamber and names the colour. You [choose which one](#three-ways-to-see-the-colour), the pictures here show the webcam.
 3. **Aim.** The carousel turns until the matching cup is under the chute.
 4. **Drop.** The discs turn another 18° and the candy falls into its cup.
 
@@ -51,11 +52,58 @@ Every candy goes through the same four steps:
   </picture>
 </p>
 
-**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. No candy can fall straight through, so they normally come one by one.
+**Why two discs?** Both have 10 holes and turn together, but the holes of the lower disc sit half a step further, so they never line up. When a hole of the upper disc is over the chamber, the lower disc closes the chamber from below. After 18° it is the other way round. In a quick turn no candy can fall straight through, so they normally come one by one.
 
 There are six cups: red, orange, yellow, purple, green, and one for everything else.
 
-*Both animations are rendered from the STL files in this repository. The candies are a physics simulation.*
+### Start-up
+
+Before the first candy the machine finds out where everything stands.
+
+**1. Home.** The carousel turns until its flag blocks the light in the slot sensor. This is position 0, and all cups are counted from here.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/homing-still.webp">
+    <img src="docs/images/homing.webp" width="100%" alt="Animation of the carousel looking for its home position. It turns until an orange flag under the plate moves into the slot sensor and blocks the light. The signal drops and the motor stops.">
+  </picture>
+</p>
+
+**2. Empty the chamber.** If a candy is still in there, it goes to its cup.
+
+**3. Find the holes.** The discs start at a random angle, so the machine uses real candies to find out where the holes are:
+
+| The discs turn | Until |
+|---|---|
+| without a pause, 36° per second | the camera or the sensor sees a candy in the chamber |
+| 1.8° at a time | the candy falls out, so there is a hole right here |
+| once, by a quick 25.2° | the next candy should lie in the chamber |
+
+If the next candy is there, sorting begins. If not, the machine tries again, up to eight times.
+
+**How fast must the camera or the sensor be?** At 36° per second a candy lies in the chamber for about half a second. In that time it has to be seen and the discs have to stop. In the simulation this always worked with up to 0.35 s in total. If the discs stop too late, the candy lands in whatever cup is under the chute, and the discs search again. After eight such candies the machine stops with an error.
+
+**Why does the search not go slower?** In a slow turn the upper hole lets the candy go while the lower hole is still partly open. The candy then drops straight through both discs.
+
+*All animations are rendered from the STL files in this repository. The candies are a physics simulation.*
+
+### Three ways to see the colour
+
+| | a) Camera | b) Colour sensor | c) Your own sensor |
+|---|---|---|---|
+| Sees the colour with | webcam and a PC | TCS34725 on the ESP32 | whatever you like |
+| Needs a PC | always | only to flash | only to flash |
+| What you do | start the [camera program](#camera-program) | wire it and [measure the colours](docs/battery-version.md#measure-the-colours) | write [two functions](docs/own-sensor.md) |
+| Setting | `ColorSensor::camera` | `ColorSensor::tcs34725` | `ColorSensor::own` |
+| State | the colours were tested with a real candy | the code builds and passes the tests, never tried with a real sensor | the template is ready |
+
+You choose with one line in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp), then build and flash:
+
+```cpp
+constexpr ColorSensor COLOR_SENSOR { ColorSensor::camera };
+```
+
+The camera is the default. Below, everything that belongs to only one of the three is marked with **a**, **b** or **c**. The rest is the same for all. Without a PC (b and c) the machine can also run from a [battery](docs/battery-version.md).
 
 ## What you need
 
@@ -65,31 +113,36 @@ There are six cups: red, orange, yellow, purple, green, and one for everything e
 | NEMA 17 stepper motor | 2 | 1.8° per step, 5 mm shaft, 36.6 mm body. Mine are JK42HS34-0404, rated for 0.4 A. |
 | Stepper driver with STEP and DIR | 2 | tested with a [DRV8825](https://www.pololu.com/product/2133) and a [DRV8880](https://www.pololu.com/product/2971) |
 | Electrolytic capacitor, 47 µF or more | 2 | one for each driver |
-| 12 V power supply | 1 | for the motors |
+| 12 V power supply | 1 | for the motors. With b or c a [battery](docs/battery-version.md#battery) works too. |
 | Clamp coupler, 5 to 6.8 mm | 2 | 25 mm long, 13.8 mm outer diameter |
-| USB webcam | 1 | Mine is a Creative Live! Cam Chat HD. |
-| White LED disc, 25.8 mm | 1 | lights up the chamber |
+| **a)** USB webcam | 1 | Mine is a Creative Live! Cam Chat HD. |
+| **a)** White LED disc, 25.8 mm | 1 | lights up the chamber |
+| **b)** TCS34725 board, about 21 × 21 mm | 1 | has its own LED, see [colour sensor](docs/battery-version.md#the-sensor-in-the-machine) |
+| **c)** Your own sensor | 1 | see [your own sensor](docs/own-sensor.md) |
 | Breadboard | 1 | up to 165 × 55 mm fits in the drawer |
-| Slot sensor | 1 | finds the home position of the carousel, [not used yet](#what-is-still-missing) |
+| Slot sensor TCST1103 | 1 | finds the home position of the carousel, [not connected yet](#slot-sensor) |
+| Resistor, 220 Ω | 1 | for the LED in the slot sensor |
 | Screws and nuts | | see the [list](cad/README.md#hardware) |
 | PLA filament | 1.2 kg | |
 | PETG filament | 125 g | for the [two parts](cad/README.md#strong-parts-in-petg) that have to be strong |
 
-You also need a PC with Linux. It runs the [camera program](#camera-program).
+You also need a PC to flash the firmware. With the camera (a) it has to run Linux and stay connected, because the [camera program](#camera-program) runs on it.
 
 ## Print the parts
 
 <a href="cad/README.md"><img src="docs/images/exploded.webp" width="100%" alt="Exploded view of all printed parts: the enclosure, the sorting head, and the carousel with the base."></a>
 
-All STL files are in [`cad/`](cad/README.md), together with print settings, a table of parts and the assembly steps. For Bambu Lab printers there are [ready projects](cad/README.md#bambu-lab-printers). Printing takes about 85 hours.
+All STL files are in [`cad/`](cad/README.md), together with print settings, a table of parts and the assembly steps. Print only one adapter: **A** for the camera or **B** for the colour sensor. For Bambu Lab printers there are [ready projects](cad/README.md#bambu-lab-printers). Printing takes about 85 hours.
 
 Want to look around first? Open the [assembled model](cad/Assembled_view_only.stl) and turn it with your mouse.
 
 ## Wiring
 
+The diagram shows the machine with the camera (a). For the colour sensor (b) use the [other diagram](docs/battery-version.md#wiring). Motors, drivers and slot sensor are the same.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/wiring-dark.svg">
-  <img src="docs/images/wiring-light.svg" width="100%" alt="Wiring diagram: ESP32, two stepper drivers, two motors, 12 V supply, PC and webcam. The table below lists the same connections.">
+  <img src="docs/images/wiring-light.svg" width="100%" alt="Wiring diagram: ESP32, slot sensor, two stepper drivers, two motors, 12 V supply, PC and webcam. The table below lists the same connections.">
 </picture>
 
 | ESP32 pin | Goes to |
@@ -98,9 +151,12 @@ Want to look around first? Open the [assembled model](cad/Assembled_view_only.st
 | D27 | DIR of the disc driver |
 | D13 | STEP of the carousel driver (bottom motor) |
 | D12 | DIR of the carousel driver |
-| 3V3 | SLEEP of both drivers. On a DRV8825 also RESET. |
-| GND | GND of both drivers and of the 12 V supply |
-| USB | the PC |
+| D25 | 220 Ω, then **+** on the **E** side of the slot sensor (its LED) |
+| D26 | **D** of the slot sensor |
+| 3V3 | SLEEP of both drivers. On a DRV8825 also RESET. **+** on the **D** side of the slot sensor. |
+| GND | GND of both drivers and of the 12 V supply, **E** of the slot sensor |
+| USB | **a)** the PC, always. **b, c)** the PC, only to flash and to read the log |
+| D21, D22 | **b)** SDA and SCL of the colour sensor. Give it 3.3 V. |
 
 The firmware expects **full steps**. You set that with wires on the driver, and the current with its small potentiometer:
 
@@ -114,9 +170,35 @@ The firmware expects **full steps**. You set that with wires on the driver, and 
 > [!WARNING]
 > Never connect or disconnect a motor while its driver has power. It can destroy the driver.
 
+### Slot sensor
+
+The sensor is a small fork with an infrared LED (**E**) on one side and a phototransistor (**D**) on the other. The letters are printed on top. It goes into the tower on the lower motor mount, so that the flag under the carousel passes through the fork.
+
+> [!NOTE]
+> My sensor is ordered but not here yet. The pins D25 and D26 are free on the ESP32 and the firmware builds with them, but nobody has tried this on the machine. As long as it is missing, a stand-in called `TransoptorStub` tells the firmware that the carousel is home.
+
+When you have the sensor, change two files:
+
+```cpp
+// main/HardwareConfig.hpp: replace the comment at the end of the sensor section
+constexpr gpio_num_t SLIDE_PHOTO_PIN   { GPIO_NUM_26 };
+constexpr gpio_num_t SLIDE_EMITTER_PIN { GPIO_NUM_25 };
+
+// main/esp_app_main.cpp: use the real class instead of TransoptorStub ...
+using SlideSensorType = Transoptor< FreeRTOSEventGroup , 1u << 0 >;
+// ... and give it the pins in peripheralsCreation()
+slideSensor.emplace( Hardware::SLIDE_PHOTO_PIN , Hardware::SLIDE_EMITTER_PIN );
+```
+
+To check the wiring, measure D26 against GND while the firmware runs: about 3 V with an open slot, about 0 V with a piece of card in it.
+
+After the first homing put the red cup under the chute. The other cups follow in the order of the [table of cups](#change-the-cups). The motor stops when the front edge of the flag arrives, up to 3° before the middle. If the candies hit the rim of a cup, add the same small angle to every cup in the table.
+
 ## Build and flash
 
 Install [ESP-IDF v6.0.2](https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32/get-started/index.html) and open its terminal, so that `idf.py` works. The first build downloads all libraries.
+
+Before you build, set `COLOR_SENSOR` in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp) to [your choice](#three-ways-to-see-the-colour). If you use the camera, leave it as it is.
 
 ```bash
 git clone https://github.com/SourSmack/MMs--Skittles--Sorter--ESP32.git
@@ -128,6 +210,9 @@ idf.py -p /dev/ttyUSB0 -b 115200 flash
 ```
 
 ## Camera program
+
+> [!NOTE]
+> Only for **a) the camera**. With a sensor on the ESP32 skip this section: [measure the colours](docs/battery-version.md#measure-the-colours) for b, or write [your two functions](docs/own-sensor.md) for c.
 
 The program in [`pc/`](pc) looks at a small square of the camera picture, finds the main colour in it and sends its name to the ESP32. It needs CMake and OpenCV:
 
@@ -147,17 +232,14 @@ The green square in the preview must show only the candy, without the walls or t
 
 **1. Test the top motor.** The firmware starts in a test mode: only the top motor turns, once around in about two seconds. If it runs smoothly, the wiring and the driver are fine.
 
-**2. Switch to the sorter.** Change two files, then build and flash again:
+**2. Switch to the sorter.** In [`main/esp_app_main.cpp`](main/esp_app_main.cpp) set `MOTOR_TEST` to `0`, then build and flash again.
 
-- In [`main/esp_app_main.cpp`](main/esp_app_main.cpp) set `MOTOR_TEST` to `0`.
-- In [`main/Sorter.hpp`](main/Sorter.hpp) set both `fetchCandy` and `flushCandy` to `10`. Ten full steps are the 18° that the discs need.
+**3. Set the carousel.** Skip this if the [slot sensor](#slot-sensor) is connected. With the 12 V off, turn the carousel by hand until the red cup is under the chute. The firmware counts all cups from there.
 
-**3. Set the carousel.** With the 12 V off, turn the carousel by hand until the red cup is under the chute. The firmware counts all cups from there.
+**4. Start.** Fill the funnel and switch on the 12 V. With the camera (a) also start the [camera program](#camera-program). Then press **EN** on the ESP32. The [start-up](#start-up) runs first: the discs turn until a candy is seen, then in small steps until it falls out. After that the sorting loop begins.
 
-**4. Start.** Fill the funnel, switch on the 12 V and start the [camera program](#camera-program). Then press **EN** on the ESP32. The discs turn until the first message from the PC arrives, and the sorting loop begins.
-
-> [!IMPORTANT]
-> Expect candies in the wrong cup for now. The sorter reads the colour too early and the discs do not know their angle yet. Both are on the list of [what is still missing](#what-is-still-missing).
+> [!TIP]
+> With the camera (a), start with a few candies that are not purple. The camera program does not know purple and takes such a candy for an empty chamber. The start-up notices this and measures again, but it gives up after eight tries.
 
 ### Change the cups
 
@@ -179,22 +261,24 @@ Pins, step mode and the serial port are in [`main/HardwareConfig.hpp`](main/Hard
 
 ### Write your own camera program
 
-Any program that can write to a serial port can replace the one in `pc/`:
+This is still option a: any program that can write to a serial port can replace the one in `pc/`. For a sensor connected to the ESP32 itself see [your own sensor](docs/own-sensor.md).
+
 
 - 115200 baud, 8N1, over the USB port of the ESP32
 - one colour per line, ended with `\n`, at most 32 characters
 - lower case, exactly as in the table of cups: `red`, `orange`, `yellow`, `purple`, `green`
+- `unknown` when the chamber is empty, because the [start-up](#start-up) waits for it
 - every other word goes to the sixth cup
-- send the colour again for every camera frame, because the ESP32 always uses the newest one
+- send the colour again for every camera frame. The ESP32 waits for three equal messages, and it stops when nothing comes for a second.
 
 ```mermaid
 sequenceDiagram
-    participant PC as PC with webcam
+    participant See as Camera or sensor
     participant ESP as ESP32
     participant Motors
     loop every candy
         ESP->>Motors: fetch: discs turn 18°
-        PC-->>ESP: yellow
+        See-->>ESP: yellow
         ESP->>Motors: aim: carousel to the yellow cup
         ESP->>Motors: drop: discs turn 18°
     end
@@ -212,8 +296,11 @@ If something does not work, start here:
 | The motor is too weak to push the candies | Raise VREF a little, but not above the limit in the [wiring table](#wiring). A lower speed also gives more force. |
 | The motor stalls when it goes faster | Mine ran at 1200 steps/s without load and stalled at 1500. |
 | The ESP32 does not start while the drivers have power | D12 has to be low during start-up. Check that the driver does not pull it up. |
-| Flashing fails or stops half-way | Close the camera program, it uses the same USB port. Use `-b 115200`. If it still fails, just try again. |
-| No more log messages after the start | That is normal. The camera link takes over the USB port. |
+| Flashing fails or stops half-way | With the camera (a), close the camera program first. It uses the same USB port. Use `-b 115200`. If it still fails, just try again. |
+| The discs turn and never stop | No candy was seen. Check that the funnel is not empty and that `COLOR_SENSOR` is [what you built](#three-ways-to-see-the-colour). **a)** The green square of the [camera program](#camera-program) must show the candy. **b)** The colours must be [measured](docs/battery-version.md#measure-the-colours). |
+| The discs turn, then everything stops | A candy is stuck, or the camera or sensor stopped answering or is [too slow](#start-up). **a)** The camera program was closed, or the start-up met too many purple candies. **b)** VIN, GND, SDA or SCL has no contact. Press **EN** to start again. |
+| The carousel turns and never stops | Only with a real slot sensor: the flag does not block the light, or D25 or D26 has no contact. |
+| No more log messages after the start | **a)** That is normal, the camera link takes over the USB port. With b and c the log goes on. |
 
 ## Inside the code
 
@@ -223,7 +310,7 @@ The sorter knows only C++20 concepts, never a concrete motor or sensor. Each one
 flowchart LR
     Sorter -->|discs| E1[Nema]
     Sorter -->|carousel| E2[Nema]
-    Sorter -->|colour| Camera
+    Sorter -->|colour| C[Camera, Tcs34725 or OwnColorSensor]
     Sorter -->|home position| Transoptor
     E1 --> P[ScurvePlanner]
     E1 --> S[FastAccelWrapper]
@@ -236,20 +323,22 @@ flowchart LR
 | `EngineConcept` | moves a motor to a position | `Nema` |
 | `PlannerConcept` | splits a move into smooth speed steps | `ScurvePlanner` |
 | `StepperConcept` | makes the step pulses | `FastAccelWrapper` |
-| `SignallingSensorConcept` | tells the colour of the candy | `Camera` |
+| `SignallingSensorConcept` | tells the colour of the candy | `Camera`, `PolledColorSensor` |
+| `ColorReaderConcept` | reads one colour, for `PolledColorSensor` | `Tcs34725`, `OwnColorSensor` |
 | `ObstructionSensorConcept` | finds the home position | `Transoptor` |
 | `TaskConcept` | runs a task that can be stopped cleanly | `Mission` |
 | `EventGroupConcept` | signals between tasks | `FreeRTOSEventGroup` |
 
 ```text
-main/                     ESP32 firmware: the sorter, its cups, pins and app_main
+main/                     ESP32 firmware: the sorter, its cups, pins and app_main,
+                          the choice of the colour sensor and the template for your own
 components/motorControl/  Nema, ScurvePlanner, FastAccelWrapper
-components/sensors/       Camera, Transoptor
+components/sensors/       Camera, Tcs34725, Transoptor
 components/external/      downloads the libraries
 tests/                    GoogleTest, runs on Linux without a board
-pc/                       the camera program for the PC
+pc/                       the camera program for the PC, only for option a
 cad/                      STL files, Bambu Lab projects and the assembly guide
-docs/                     pictures for this page
+docs/                     pictures, the battery version and your own sensor
 ```
 
 ### Tests
@@ -265,12 +354,10 @@ idf.py build
 
 ## What is still missing
 
-- [ ] **Waiting.** The sorter does not wait until a motor has stopped and a new camera picture has arrived. It reads the colour while the candy is still on its way.
-- [ ] **Home position.** The printed parts have a place for the slot sensor and the `Transoptor` class is written, but the sensor is not connected. Until then you set the carousel by hand.
-- [ ] **Angle of the discs.** They stop wherever they are when the first camera message arrives. Sorting needs a hole of the lower disc exactly over the chute.
-- [ ] **Disc steps.** `fetchCandy` and `flushCandy` still have test values, see [First run](#first-run).
-- [ ] **Purple.** The camera program knows red, orange, yellow, green, blue and brown, but not purple. The purple cup stays empty.
-- [ ] **Colour sensor.** Adapter B holds a TCS34725, but there is no driver for it.
+- [ ] **A test on the real machine.** The [start-up](#start-up) and the new sorting loop passed the software tests and a physics simulation with the printed parts, but they have not run on the machine yet.
+- [ ] **Slot sensor.** It is ordered. The class and the printed parts are ready, see [Slot sensor](#slot-sensor). Until then you set the carousel by hand.
+- [ ] **Purple with the camera.** The camera program knows red, orange, yellow, green, blue and brown, but not purple. It takes a purple candy for an empty chamber. The candy lands in the sixth cup, the purple cup stays empty, and the start-up has to measure again.
+- [ ] **Colour sensor and battery.** The code for the TCS34725 is written from its datasheet, but nobody has connected a real one yet. Its colours have to be measured in the machine, see [battery version](docs/battery-version.md).
 
 ## Thanks
 
