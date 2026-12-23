@@ -31,7 +31,7 @@
   <a href="#inside-the-code">Code</a>
 </p>
 
-Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. I built it with an **ESP32 DevKit V1**, but the code is modular: the sorting logic only talks to interfaces, so you can swap in your own motors, sensors or [any other board that is big enough](#other-boards).
+Hello! I made this sorter for Skittles and M&M's. It was my first time with 3D printing, an ESP32 and an RTOS, and my first try at a proper code architecture. I built it with an **ESP32 DevKit V1**, but the code is modular: the sorting logic only talks to interfaces, so you can swap in [your own motors](#other-motors), [sensors](#three-ways-to-see-the-colour) or [any other board that is big enough](#other-boards).
 
 > [!NOTE]
 > The project is still in development and has not sorted a whole bag on its own yet. Here is [what is still missing](#what-is-still-missing).
@@ -110,7 +110,7 @@ The camera is the default. Below, everything that belongs to only one of the thr
 | Part | Pieces | Notes |
 |---|:-:|---|
 | ESP32 DevKit V1 | 1 | the board I used, [others work too](#other-boards) |
-| NEMA 17 stepper motor | 2 | 1.8° per step, 5 mm shaft, 36.6 mm body. Mine are JK42HS34-0404, rated for 0.4 A. |
+| NEMA 17 stepper motor | 2 | the motors I used, [others work too](#other-motors). 1.8° per step, 5 mm shaft, 36.6 mm body. Mine are JK42HS34-0404, rated for 0.4 A. |
 | Stepper driver with STEP and DIR | 2 | tested with a [DRV8825](https://www.pololu.com/product/2133) and a [DRV8880](https://www.pololu.com/product/2971) |
 | Electrolytic capacitor, 47 µF or more | 2 | one for each driver |
 | 12 V power supply | 1 | for the motors. With b or c a [battery](docs/battery-version.md#battery) works too. |
@@ -135,6 +135,17 @@ You also need a PC to flash the firmware. With the camera (a) it has to run Linu
 All STL files are in [`cad/`](cad/README.md), together with print settings, a table of parts and the assembly steps. Print only one adapter: **A** for the camera or **B** for the colour sensor. For Bambu Lab printers there are [ready projects](cad/README.md#bambu-lab-printers). Printing takes about 85 hours.
 
 Want to look around first? Open the [assembled model](cad/Assembled_view_only.stl) and turn it with your mouse.
+
+### Other motors
+
+I built it with two NEMA 17 motors, but any motor that is strong enough can take their place. It only needs a printed adapter that makes it fit. You don't have to draw it yourself: measure your motor, give the numbers to an AI together with the file [`cad/motor-dimensions.md`](cad/motor-dimensions.md), and it prepares the parts.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/other-motor-still.webp">
+  <img src="docs/images/other-motor.webp" width="100%" alt="Animation in six steps with an SG90 servo: measure the motor, write the prompt, print the adapter, put it together, swap the motor, and the sorter runs.">
+</picture>
+
+The **[ready prompt](docs/other-motors.md#the-prompt)** and the SG90 example are in [use another motor](docs/other-motors.md). The example is a design, it was not printed yet.
 
 ## Wiring
 
@@ -347,7 +358,8 @@ components/external/      downloads the libraries
 tests/                    GoogleTest, runs on Linux without a board
 pc/                       the camera program for the PC, only for option a
 cad/                      STL files, Bambu Lab projects and the assembly guide
-docs/                     pictures, the battery version, your own sensor and other boards
+docs/                     pictures, the battery version, your own sensor, other motors
+                          and other boards
 ```
 
 ### Tests

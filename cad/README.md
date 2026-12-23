@@ -27,6 +27,8 @@ Print folders 1, 4 and 5, and **one** of the two adapters:
 | **A** | `2_Adapter_A_camera` | A webcam and an LED disc. This is the default of the firmware, `ColorSensor::camera`. |
 | **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). Choose `ColorSensor::tcs34725` in the firmware. It was never tried with a real sensor, see the [battery version](../docs/battery-version.md). |
 
+The folder `6_Example_SG90_adapter` is only an example for [another motor](../docs/other-motors.md). With NEMA 17 motors you don't need it.
+
 For [your own sensor](../docs/own-sensor.md) there is no adapter. See if it fits into one of these two, or draw your own for the bay in `Main_holder`. The firmware setting is explained in [three ways to see the colour](../README.md#three-ways-to-see-the-colour).
 
 All files together, with both adapters, take about **85 hours** and **1.3 kg** of filament. The strong parts in PETG add a few hours.
@@ -189,7 +191,7 @@ The parts are made for these sizes. Check yours first.
 | Part | Size |
 |---|---|
 | Clamp coupler | 25 mm long, 13.8 mm outer diameter, bores 5.0 and 6.8 mm. The 5 mm bore is 12.5 mm deep. The screw heads must stay inside the 13.8 mm. |
-| Motor | NEMA 17, body 36.6 mm high without the round collar |
+| Motor | NEMA 17, body 36.6 mm high without the round collar. For any other motor see [use another motor](../docs/other-motors.md). |
 | LED disc | 25.8 mm diameter, 3 mm holes, 21 mm between the hole centres |
 | Slot sensor | 6.2 × 11.8 mm, slot 3.9 mm. By its datasheet a TCST1103 (6.3 × 11.9 mm, slot 3.1 mm) fits too: the pocket is 6.6 × 12.2 mm and the flag 1.4 mm thick. |
 | Breadboard | full size, 165 × 55 mm. A smaller one fits too. |
@@ -201,7 +203,7 @@ If something is tight:
 
 ## Hardware
 
-- 2 × NEMA 17 stepper motor, 36.6 mm body, 5 mm shaft
+- 2 × NEMA 17 stepper motor, 36.6 mm body, 5 mm shaft, or [another motor](../docs/other-motors.md) with an adapter
 - 2 × clamp coupler, 5 to 6.8 mm
 - 1 × slot sensor, for example a TCST1103
 - Camera and a 25.8 mm LED disc (adapter A), or a TCS34725 board (adapter B)
