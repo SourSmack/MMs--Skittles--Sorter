@@ -7,7 +7,7 @@ This is option **c** of the [three ways to see the colour](../README.md#three-wa
 
 ## 1. Fill in the template
 
-Open [`main/OwnColorSensor.hpp`](../main/OwnColorSensor.hpp):
+Open [`components/dal/OwnColorSensor.hpp`](../components/dal/OwnColorSensor.hpp):
 
 | Part | What it does |
 |---|---|
@@ -47,11 +47,11 @@ public:
 };
 ```
 
-Does your sensor use I²C? [`I2cRegisters`](../components/sensors/include/I2cRegisters.hpp) reads and writes its registers, and [`Tcs34725`](../components/sensors/include/Tcs34725.hpp) is a complete example.
+Does your sensor use I²C? [`I2cRegisters`](../components/dal/I2cRegisters.hpp) reads and writes its registers, and [`Tcs34725`](../components/dal/Tcs34725.hpp) is a complete example.
 
 ## 2. Choose it
 
-In [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp):
+In [`main/config/HardwareConfig.hpp`](../main/config/HardwareConfig.hpp):
 
 ```cpp
 constexpr ColorSensor COLOR_SENSOR { ColorSensor::own };

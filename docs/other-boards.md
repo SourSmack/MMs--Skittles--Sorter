@@ -8,7 +8,7 @@ You do not have to do that by hand. Copy the [prompt](#the-prompt) below into an
 
 | Your board | What changes |
 |---|---|
-| **Another ESP32**, for example ESP32-S3 or ESP32-C3 | one file, [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp): the pins and the pulse generator |
+| **Another ESP32**, for example ESP32-S3 or ESP32-C3 | one file, [`main/config/HardwareConfig.hpp`](../main/config/HardwareConfig.hpp): the pins and the pulse generator |
 | **Another board with FreeRTOS**, for example STM32 or Raspberry Pi Pico | also the classes that use the ESP32 drivers, and the build files |
 | **Another operating system**, for example Zephyr | also tasks, event groups and mutexes in [InlineOS](https://github.com/SourSmack/InlineOS) |
 
@@ -36,25 +36,24 @@ My toolchain: [for example ESP-IDF, STM32CubeIDE, Pico SDK, or "choose for me"]
 
 The project runs on an ESP32 DevKit V1 with ESP-IDF v6.0.2, FreeRTOS and C++20.
 Before you change anything, read README.md, docs/other-boards.md,
-main/HardwareConfig.hpp, main/ConceptsConfig.hpp, main/ColorSensorOption.hpp
-and main/esp_app_main.cpp.
+main/config/HardwareConfig.hpp, main/app/ColorSensorOption.hpp,
+main/esp_app_main.cpp and all files in components/interfaces/.
 
-Do not change the logic. These files do not depend on the board:
-- main/Sorter.hpp, main/Cups.hpp, main/Disks.hpp
-- components/motorControl/include/Nema.hpp and moveStructures.hpp
-- the maths in components/motorControl/ScurvePlanner.cpp (its header includes
-  two FreeRTOS files, but uses nothing from them directly)
-- components/sensors/include/PolledColorSensor.hpp
+Do not change the logic. These folders do not depend on the board:
+- components/dto: plain data
+- components/model: the cups, the discs and the status of the sorter
+- components/interfaces: one concept per file
+- components/logic: Sorter, Nema, ScurvePlanner and PolledColorSensor
 
 These parts depend on the board:
-- main/HardwareConfig.hpp: pins, serial port, I2C port, pulse generator
-- components/motorControl/FastAccelWrapper.*: step pulses (StepperConcept)
-- components/sensors/Transoptor.*: slot sensor with an interrupt
+- main/config/HardwareConfig.hpp: pins, serial port, I2C port, pulse generator
+- components/dal/FastAccelWrapper.*: step pulses (StepperConcept)
+- components/dal/Transoptor.*: slot sensor with an interrupt
   (ObstructionSensorConcept)
-- the UART behind components/sensors/include/Camera.hpp: it comes from the
+- the UART behind components/dal/Camera.hpp: it comes from the
   AGUA-rt library, whose only driver is the one of ESP-IDF
   (SignallingSensorConcept)
-- components/sensors/include/I2cRegisters.hpp: I2C (RegistersConcept)
+- components/dal/I2cRegisters.hpp: I2C (RegistersConcept)
 - ESP_LOG messages, main/esp_app_main.cpp and the CMake files
 - tasks, event groups and mutexes from the InlineOS library, which only has
   a version for FreeRTOS in ESP-IDF. Its stack sizes are in bytes.
@@ -67,11 +66,11 @@ Work in this order:
    pins for boot, flash, PSRAM and USB, and pins that can only read. Check
    the voltage: say so if a level shifter is needed. Show me a wiring table
    (pin, goes to, why this pin) and wait until I confirm it.
-3. If my board is another ESP32, change only main/HardwareConfig.hpp and use
+3. If my board is another ESP32, change only main/config/HardwareConfig.hpp and use
    a STEP_GENERATOR that the chip has. The ESP32-C3, for example, has no
    MCPWM and needs DRIVER_RMT.
 4. For any other board, write new classes that meet the same concepts, next
-   to the old ones. Keep the ESP32 version working. The library
+   to the old ones in components/dal. Keep the ESP32 version working. The library
    FastAccelStepper also supports some other boards, check its README first.
    If a library has to be replaced, tell me why.
 5. Keep these limits: a finite move() may return only when its last step

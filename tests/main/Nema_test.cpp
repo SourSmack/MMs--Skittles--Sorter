@@ -1,4 +1,3 @@
-#include "ConceptsConfig.hpp"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "freertos/FreeRTOS.h"

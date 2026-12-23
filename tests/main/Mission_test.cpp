@@ -1,6 +1,6 @@
 #include "Mission.hpp"
-#include "ConceptsConfig.hpp"
-#include "Nema.hpp"              /* NemaFromMissionEvent (custom layout) */
+#include "NemaFromMissionEvent.hpp"      /* custom layout */
+#include "TaskConcept.hpp"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 

@@ -97,7 +97,7 @@ If the next candy is there, sorting begins. If not, the machine tries again, up 
 | Setting | `ColorSensor::camera` | `ColorSensor::tcs34725` | `ColorSensor::own` |
 | State | the colours were tested with a real candy | the code builds and passes the tests, never tried with a real sensor | the template is ready |
 
-You choose with one line in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp), then build and flash:
+You choose with one line in [`main/config/HardwareConfig.hpp`](main/config/HardwareConfig.hpp), then build and flash:
 
 ```cpp
 constexpr ColorSensor COLOR_SENSOR { ColorSensor::camera };
@@ -191,7 +191,7 @@ The sensor is a small fork with an infrared LED (**E**) on one side and a photot
 When you have the sensor, change two files:
 
 ```cpp
-// main/HardwareConfig.hpp: replace the comment at the end of the sensor section
+// main/config/HardwareConfig.hpp: replace the comment at the end of the sensor section
 constexpr gpio_num_t SLIDE_PHOTO_PIN   { GPIO_NUM_26 };
 constexpr gpio_num_t SLIDE_EMITTER_PIN { GPIO_NUM_25 };
 
@@ -209,7 +209,7 @@ After the first homing put the red cup under the chute. The other cups follow in
 
 Install [ESP-IDF v6.0.2](https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32/get-started/index.html) and open its terminal, so that `idf.py` works. The first build downloads all libraries.
 
-Before you build, set `COLOR_SENSOR` in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp) to [your choice](#three-ways-to-see-the-colour). If you use the camera, leave it as it is.
+Before you build, set `COLOR_SENSOR` in [`main/config/HardwareConfig.hpp`](main/config/HardwareConfig.hpp) to [your choice](#three-ways-to-see-the-colour). If you use the camera, leave it as it is.
 
 ```bash
 git clone https://github.com/SourSmack/MMs--Skittles--Sorter--ESP32.git
@@ -224,7 +224,7 @@ idf.py -p /dev/ttyUSB0 -b 115200 flash
 
 This project was made on an ESP32 DevKit V1, but it is not tied to it. Everything that knows the board sits behind small interfaces, and the pins are in one file.
 
-- **Another ESP32:** change the pins and the pulse generator in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp). The firmware builds this way for the ESP32-S3 and the ESP32-C3, but it has not run on them.
+- **Another ESP32:** change the pins and the pulse generator in [`main/config/HardwareConfig.hpp`](main/config/HardwareConfig.hpp). The firmware builds this way for the ESP32-S3 and the ESP32-C3, but it has not run on them.
 - **Any other board** with C++20, tasks and enough RAM: write new classes for the motor pulses, the sensors and the serial port. The sorter stays as it is.
 
 You can let an AI assistant do it: copy the **[ready prompt](docs/other-boards.md#the-prompt)**, fill in your board and send it.
@@ -277,7 +277,7 @@ constexpr CupsLayout cupsLayout {
 };
 ```
 
-Pins, step mode and the serial port are in [`main/HardwareConfig.hpp`](main/HardwareConfig.hpp).
+Pins, step mode and the serial port are in [`main/config/HardwareConfig.hpp`](main/config/HardwareConfig.hpp).
 
 ### Write your own camera program
 
@@ -324,7 +324,7 @@ If something does not work, start here:
 
 ## Inside the code
 
-The sorter knows only C++20 concepts, never a concrete motor or sensor. Each one is easy to replace, or to mock in a test.
+The sorter knows only interfaces, never a concrete motor or sensor. Each one is easy to replace, or to mock in a test. The interfaces are C++20 concepts, one file each in [`components/interfaces/`](components/interfaces).
 
 ```mermaid
 flowchart LR
@@ -338,22 +338,29 @@ flowchart LR
     E2 --> S2[FastAccelWrapper]
 ```
 
-| Concept | Job | Here |
+| Interface | Job | Here |
 |---|---|---|
 | `EngineConcept` | moves a motor to a position | `Nema` |
 | `PlannerConcept` | splits a move into smooth speed steps | `ScurvePlanner` |
 | `StepperConcept` | makes the step pulses | `FastAccelWrapper` |
 | `SignallingSensorConcept` | tells the colour of the candy | `Camera`, `PolledColorSensor` |
 | `ColorReaderConcept` | reads one colour, for `PolledColorSensor` | `Tcs34725`, `OwnColorSensor` |
+| `RegistersConcept` | reads and writes the registers of a sensor chip, for `Tcs34725` | `I2cRegisters` |
 | `ObstructionSensorConcept` | finds the home position | `Transoptor` |
 | `TaskConcept` | runs a task that can be stopped cleanly | `Mission` |
 | `EventGroupConcept` | signals between tasks | `FreeRTOSEventGroup` |
 
 ```text
-main/                     ESP32 firmware: the sorter, its cups, pins and app_main,
-                          the choice of the colour sensor and the template for your own
-components/motorControl/  Nema, ScurvePlanner, FastAccelWrapper
-components/sensors/       Camera, Tcs34725, Transoptor
+main/                     the start of the firmware: app_main and the table of cups
+main/config/              pins, motors and the choice of the colour sensor
+main/app/                 creates the chosen colour sensor
+components/dto/           plain data: a move, a cup, a colour, a message
+components/model/         the machine: its cups, its discs, the status of the sorter
+components/interfaces/    what a motor, a sensor or a task must be able to do
+components/logic/         what the machine does: Sorter, Nema, ScurvePlanner,
+                          PolledColorSensor
+components/dal/           access to the hardware: FastAccelWrapper, Camera, Tcs34725,
+                          Transoptor and the template for your own colour sensor
 components/external/      downloads the libraries
 tests/                    GoogleTest, runs on Linux without a board
 pc/                       the camera program for the PC, only for option a
@@ -361,6 +368,8 @@ cad/                      STL files, Bambu Lab projects and the assembly guide
 docs/                     pictures, the battery version, your own sensor, other motors
                           and other boards
 ```
+
+`logic` never includes a file from `dal`, it only knows the `interfaces`. That is why another motor or sensor does not change it. `main` puts the parts together.
 
 ### Tests
 

@@ -8,16 +8,16 @@ idf_component_register(
         "Mission_test.cpp"
         "RetryPolicy_test.cpp"
         "ColorSensors_test.cpp"
-        "../../main/Sorter.hpp"
     INCLUDE_DIRS
-
         "."
-        "../../main"
     REQUIRES
         freertos
         external
-        motorControl
-        sensors
+        dto
+        model
+        interfaces
+        logic
+        dal
 )
 
 

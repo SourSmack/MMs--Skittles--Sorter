@@ -88,16 +88,17 @@ Measure your own SG90 first. The copies differ by a few tenths of a millimetre.
 
 ## The firmware
 
-- **Another stepper motor:** set `FULL_STEPS_PER_REV` and `MICROSTEPS` in [`main/HardwareConfig.hpp`](../main/HardwareConfig.hpp). With gears, multiply the steps by the ratio.
-- **Any other motor:** write a class that meets `EngineConcept` from [`main/ConceptsConfig.hpp`](../main/ConceptsConfig.hpp) and use it in [`main/esp_app_main.cpp`](../main/esp_app_main.cpp) in the place of `Nema`. The two motors can have different classes, and `Sorter` does not change. There is no class for servos in this repository yet.
+- **Another stepper motor:** set `FULL_STEPS_PER_REV` and `MICROSTEPS` in [`main/config/HardwareConfig.hpp`](../main/config/HardwareConfig.hpp). With gears, multiply the steps by the ratio.
+- **Any other motor:** write a class that meets `EngineConcept` from [`components/interfaces/EngineConcept.hpp`](../components/interfaces/EngineConcept.hpp) and use it in [`main/esp_app_main.cpp`](../main/esp_app_main.cpp) in the place of `Nema`. The two motors can have different classes, and `Sorter` does not change. There is no class for servos in this repository yet.
 
 You can add this to the prompt:
 
 ```text
-Also write the firmware part. Read main/ConceptsConfig.hpp, main/Sorter.hpp,
-main/Cups.hpp, main/esp_app_main.cpp and
-components/motorControl/include/Nema.hpp. Write a class for my motor that
-meets EngineConcept, next to Nema. Do not change Sorter.
+Also write the firmware part. Read main/esp_app_main.cpp and these files
+in components/: interfaces/EngineConcept.hpp, dto/MoveBlock.hpp,
+model/CupsLayout.hpp, logic/Sorter.hpp and logic/Nema.hpp. Write a class for
+my motor that meets EngineConcept. Put it into components/dal if it drives
+the hardware itself. Do not change Sorter.
 - moveTo() and moveToCup() get an absolute position in steps, move() a
   distance. Choose the steps per revolution so that they fit my motor.
 - These calls return when the motor has arrived, or just before.
