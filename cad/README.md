@@ -48,6 +48,7 @@ Print in this order, so you find a bad fit early:
 - `Base_plate` must be the new one. It has a recess for the 36.6 mm motor.
 - `Main_holder` and `Adapter_A_body` are stronger now. The first ones cracked along the layers, so print these two again.
 - The adapters click at the bottom **and at the top** now. That needs the new `Main_holder` **and** the new adapter. An old adapter also fits the new holder, but as loosely as before.
+- `Adapter_A_body` has much stronger clicks now, and two finger tabs on top to take it out. **An adapter without these tabs is an older one**, so print it again. `Main_holder` did not change this time.
 - `Adapter_A_body` holds the camera almost level now. Before, it looked 16° up and saw only the top of the candy. The space for the camera has the same shape, and the LED and `LED_cover` fit as before.
 
 </details>
@@ -77,7 +78,7 @@ The end of a file name tells you the rest:
 Only three files need supports:
 
 - **`Main_holder`**: supports everywhere. They sit in the disc slot and in the adapter bay, and you pull them out through the open side.
-- **`Adapter_A_body`**: supports from the build plate only. The notch in one corner of the floor is there for them: the support goes up through it and holds the roof over the camera.
+- **`Adapter_A_body`**: supports from the build plate only. The notch in one corner of the floor is there for them: the support goes up through it and holds the roof over the camera. After printing, take **every** piece of support out of the two side windows and away from the lower springs. The springs cannot move with support next to them.
 - **`Funnel`**: supports from the build plate only. They are needed only under the arch next to the holder. If the slicer also fills the three post sockets, block it there.
 
 In PrusaSlicer, untick *Don't support bridges* for `Main_holder` and `Adapter_A_body`. Otherwise the largest ceilings stay unsupported.
@@ -126,7 +127,7 @@ For every other printer use the STL files.
 
 ## Parts
 
-Times and weights are PrusaSlicer estimates for all copies of a part, printed in PLA. In PETG with the settings above, `Main_holder` takes about 5 hours and 95 g, `Adapter_A_body` about 2 hours 20 minutes and 33 g, and `Adapter_B_body` 1 hour 20 minutes and 13 g.
+Times and weights are PrusaSlicer estimates for all copies of a part, printed in PLA. In PETG with the settings above, `Main_holder` takes about 5 hours and 95 g, `Adapter_A_body` about 2 hours 40 minutes and 35 g, and `Adapter_B_body` 1 hour 20 minutes and 13 g.
 
 ### Mechanism
 
@@ -152,7 +153,7 @@ Times and weights are PrusaSlicer estimates for all copies of a part, printed in
 
 | No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
 |:-:|:-:|---|:-:|---|--:|--:|---|
-| 16 | <a href="2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl"><img src="images/Adapter_A_body.webp" width="110" alt="Adapter A body"></a> | [Adapter A body](2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/2_Adapter_A_camera/Adapter_A_body_x1_PETG.3mf)</sub> | 1 | PETG, supports | about&nbsp;2&nbsp;h | about&nbsp;25&nbsp;g | 49&nbsp;×&nbsp;41&nbsp;×&nbsp;41 |
+| 16 | <a href="2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl"><img src="images/Adapter_A_body.webp" width="110" alt="Adapter A body"></a> | [Adapter A body](2_Adapter_A_camera/Adapter_A_body_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/2_Adapter_A_camera/Adapter_A_body_x1_PETG.3mf)</sub> | 1 | PETG, supports | about&nbsp;2&nbsp;h | about&nbsp;25&nbsp;g | 49&nbsp;×&nbsp;41&nbsp;×&nbsp;45 |
 | 17 | <a href="2_Adapter_A_camera/LED_cover_x1.stl"><img src="images/LED_cover.webp" width="110" alt="LED cover"></a> | [LED cover](2_Adapter_A_camera/LED_cover_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/2_Adapter_A_camera/LED_cover_x1.3mf)</sub> | 1 | – | 5&nbsp;min | 1.1&nbsp;g | 25&nbsp;×&nbsp;26&nbsp;×&nbsp;3 |
 
 ### Adapter B: colour sensor
@@ -225,18 +226,26 @@ If something is tight:
 2. **Carousel.** Put `Carousel_plate`, `Coupler_cap` and the clamp coupler on the lower motor shaft. Leave a gap of 1.5 mm between the motor collar and the carousel plate. `Sensor_flag` sits on the carousel plate and passes through the slot sensor when the carousel turns.
 3. **Discs.** Slide `Lower_disc` into the slot of `Main_holder` **on the bench**, before the holder goes onto the posts. `Upper_disc`, the six disc spacers and `Lower_disc` turn together. Set the height so that the lower disc floats in the middle of its slot, with about 0.5 mm above and below.
 4. **Upper motor.** It hangs under `Upper_motor_plate`, which sits on the four 19 mm motor spacers. Screw the plate to the motor with four M3 × 8.
-5. **Adapter.** Slide adapter A or B into the holder bay from the outside until all four [clicks](#the-clicks-of-the-adapter) are in and it sits flat on the holder. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down. How the sensor board goes into adapter B is described in the [battery version](../docs/battery-version.md#the-sensor-in-the-machine).
+5. **Adapter.** Push adapter A or B into the holder bay from the outside until all four [clicks](#the-clicks-of-the-adapter) are in and it sits flat on the holder. Adapter A needs a firm push, so hold `Main_holder` from behind with your other hand. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down. How the sensor board goes into adapter B is described in the [battery version](../docs/battery-version.md#the-sensor-in-the-machine).
 6. **Cups.** Lift `Cup_door`, lift a cup by about 2 mm and pull it out.
 7. **Enclosure.** `Upper_shell` and `Lower_shell` lift straight up. `Cable_channel_cover` slides up. `Breadboard_drawer` slides out sideways.
 
 ### The clicks of the adapter
 
-<img src="images/clicks.webp" width="100%" alt="Adapter A seen from the inside, with an orange click at the top and at the bottom of its side wall, and the holder with the matching orange notches.">
+<img src="images/clicks.webp" width="100%" alt="Adapter A with orange hooks at the top and orange springs at the bottom, Main_holder with the matching orange notches, and adapter A with two blue arrows that press its two tabs together.">
 
-Adapter A and adapter B hold on to `Main_holder` with four clicks: one at the top and one at the bottom of each side. The springs still push a little when the adapter is in, so it does not rattle.
+Both adapters hold on to `Main_holder` with four clicks: one at the top and one at the bottom of each side.
 
-- To take the adapter out, pull it straight out. The calculated force is about 50 N, like lifting 5 kg.
-- **It does not go in all the way?** Clean the slanted gaps in the side walls. The upper springs need them to move.
-- **It is still loose?** Check that the holder and the adapter are both the new files.
+**Adapter A**
+
+- **Putting it in:** push it in firmly until it sits flat on the holder. It takes about 55 N, like the weight of 5.5 kg.
+- **Taking it out:** lift off `Upper_shell`. Press both tabs together, keep them pressed and pull. The lower springs still hold on, so rock it to the left and right while you pull. Then they let go one after the other.
+- **Never pull without pressing the tabs.** The upper hooks lock. They break before they let go.
+- **It does not go in all the way?** Look for leftover support around the lower springs and clean the slanted gaps under the upper hooks. The clicks need this space to move.
+- **It is still loose?** Check that your adapter has the two tabs. Older ones don't have them.
+
+The forces come from a simulation, not from a printed part.
+
+**Adapter B** still has the smaller clicks. Pull it straight out, and rock it a little if it holds on.
 
 Next: [wiring](../README.md#wiring).
