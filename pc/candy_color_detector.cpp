@@ -32,7 +32,7 @@ constexpr double MIN_COLOR_FRACTION = 0.01;
 /* Square with the candy only ( x, y, width, height in pixels of a 640x480 frame ). The colour is
  * measured only here, without the lamp and the walls of the chamber. The "Camera preview" window shows
  * it in green. */
-const cv::Rect CANDY_ROI { 260, 280, 110, 110 };
+const cv::Rect CANDY_ROI { 260, 200, 110, 110 };
 
 string_int_t  getColorName(const std::vector<int> &tab, int min_pixels) ;
 

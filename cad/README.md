@@ -49,7 +49,7 @@ Print in this order, so you find a bad fit early:
 - `Main_holder` and `Adapter_A_body` are stronger now. The first ones cracked along the layers, so print these two again.
 - The adapters click at the bottom **and at the top** now. That needs the new `Main_holder` **and** the new adapter. An old adapter also fits the new holder, but as loosely as before.
 - `Adapter_A_body` has much stronger clicks now, and two finger tabs on top to take it out. **An adapter without these tabs is an older one**, so print it again. `Main_holder` did not change this time.
-- `Adapter_A_body` holds the camera almost level now. Before, it looked 16° up and saw only the top of the candy. The space for the camera has the same shape, and the LED and `LED_cover` fit as before.
+- `Adapter_A_body` holds the camera exactly upright now, at 90° to the floor, so it looks straight at the candy. The first one looked 16° up and saw only the top of the candy, the next one 3° up. The space for the camera has the same shape, and the LED and `LED_cover` fit as before.
 
 </details>
 
