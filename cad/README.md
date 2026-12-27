@@ -50,6 +50,7 @@ Print in this order, so you find a bad fit early:
 - The adapters click at the bottom **and at the top** now. That needs the new `Main_holder` **and** the new adapter. An old adapter also fits the new holder, but as loosely as before.
 - `Adapter_A_body` has much stronger clicks now, and two finger tabs on top to take it out. **An adapter without these tabs is an older one**, so print it again. `Main_holder` did not change this time.
 - `Adapter_A_body` holds the camera exactly upright now, at 90° to the floor, so it looks straight at the candy. The first one looked 16° up and saw only the top of the candy, the next one 3° up. The space for the camera has the same shape, and the LED and `LED_cover` fit as before.
+- `Upper_disc` has no stub any more, it broke off too easily. The stub is on a part of its own now, `Upper_disc_hub`. Print both, they belong together.
 
 </details>
 
@@ -62,7 +63,7 @@ Print in this order, so you find a bad fit early:
 | Perimeters | 3 |
 | Infill | 15 %, gyroid |
 | Wall generator | Arachne. The coupler stubs have walls of only 0.75 mm. |
-| Material | PLA, but four parts need [PETG](#strong-parts-in-petg). PETG is also better for `Lower_motor_mount` and `Upper_motor_plate`, because the motors get warm. |
+| Material | PLA, but five parts need [PETG](#strong-parts-in-petg). PETG is also better for `Lower_motor_mount` and `Upper_motor_plate`, because the motors get warm. |
 | Bed | at least 220 × 220 mm |
 
 Every file already lies the way it should be printed. You may only turn it around the vertical axis.
@@ -85,7 +86,7 @@ In PrusaSlicer, untick *Don't support bridges* for `Main_holder` and `Adapter_A_
 
 ## Strong parts in PETG
 
-Print these four in PETG: `Main_holder`, `Adapter_A_body`, `Adapter_B_body` and `Adapter_B_lid`. In PLA the layers did not hold together well enough, and the first holder and adapter cracked.
+Print these five in PETG: `Main_holder`, `Upper_disc_hub`, `Adapter_A_body`, `Adapter_B_body` and `Adapter_B_lid`. In PLA the layers did not hold together well enough, and the first holder and adapter cracked.
 
 | Setting | Value |
 |---|---|
@@ -145,7 +146,8 @@ Times and weights are PrusaSlicer estimates for all copies of a part, printed in
 | 10 | <a href="1_Mechanism/Outlet_chute_x1_BRIM.stl"><img src="images/Outlet_chute.webp" width="110" alt="Outlet chute"></a> | [Outlet chute](1_Mechanism/Outlet_chute_x1_BRIM.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Outlet_chute_x1.3mf)</sub> | 1 | brim&nbsp;5&nbsp;mm | 30&nbsp;min | 5.7&nbsp;g | 28&nbsp;×&nbsp;47&nbsp;×&nbsp;21 |
 | 11 | <a href="1_Mechanism/Main_holder_x1_SUPPORTS.stl"><img src="images/Main_holder.webp" width="110" alt="Main holder"></a> | [Main holder](1_Mechanism/Main_holder_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Main_holder_x1_PETG.3mf)</sub> | 1 | PETG, supports | 3&nbsp;h&nbsp;31&nbsp;min | 52.5&nbsp;g | 165&nbsp;×&nbsp;154&nbsp;×&nbsp;47 |
 | 12 | <a href="1_Mechanism/Lower_disc_x1.stl"><img src="images/Lower_disc.webp" width="110" alt="Lower disc"></a> | [Lower disc](1_Mechanism/Lower_disc_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Lower_disc_x1.3mf)</sub> | 1 | – | 1&nbsp;h&nbsp;35&nbsp;min | 25.3&nbsp;g | 140&nbsp;×&nbsp;140&nbsp;×&nbsp;3 |
-| 13 | <a href="1_Mechanism/Upper_disc_x1.stl"><img src="images/Upper_disc.webp" width="110" alt="Upper disc"></a> | [Upper disc](1_Mechanism/Upper_disc_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Upper_disc_x1.3mf)</sub> | 1 | – | 3&nbsp;h&nbsp;53&nbsp;min | 61&nbsp;g | 139&nbsp;×&nbsp;139&nbsp;×&nbsp;16 |
+| 13 | <a href="1_Mechanism/Upper_disc_x1.stl"><img src="images/Upper_disc.webp" width="110" alt="Upper disc"></a> | [Upper disc](1_Mechanism/Upper_disc_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Upper_disc_x1.3mf)</sub> | 1 | – | 3&nbsp;h&nbsp;53&nbsp;min | 61&nbsp;g | 139&nbsp;×&nbsp;139&nbsp;×&nbsp;9 |
+| – | <a href="1_Mechanism/Upper_disc_hub_x1.stl"><img src="images/Upper_disc_hub.webp" width="110" alt="Upper disc hub"></a> | [Upper disc hub](1_Mechanism/Upper_disc_hub_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Upper_disc_hub_x1_PETG.3mf)</sub> | 1 | PETG | about&nbsp;20&nbsp;min | about&nbsp;4&nbsp;g | 17&nbsp;×&nbsp;57&nbsp;×&nbsp;16 |
 | 14 | <a href="1_Mechanism/Ring_x1.stl"><img src="images/Ring.webp" width="110" alt="Ring"></a> | [Ring](1_Mechanism/Ring_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Ring_x1.3mf)</sub> | 1 | – | 1&nbsp;h&nbsp;13&nbsp;min | 19.6&nbsp;g | 149&nbsp;×&nbsp;148&nbsp;×&nbsp;7 |
 | 15 | <a href="1_Mechanism/Funnel_x1_SUPPORTS.stl"><img src="images/Funnel.webp" width="110" alt="Funnel"></a> | [Funnel](1_Mechanism/Funnel_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Funnel_x1.3mf)</sub> | 1 | supports | 8&nbsp;h&nbsp;44&nbsp;min | 150.7&nbsp;g | 189&nbsp;×&nbsp;189&nbsp;×&nbsp;70 |
 
@@ -200,7 +202,8 @@ The parts are made for these sizes. Check yours first.
 
 If something is tight:
 
-- **Stubs on `Upper_disc` and `Coupler_cap`**: run a 5 mm drill through the hole by hand and sand the outside lightly.
+- **Stubs on `Upper_disc_hub` and `Coupler_cap`**: run a 5 mm drill into the hole by hand and sand the outside lightly. Both holes are closed at the end.
+- **`Upper_disc_hub` in the disc**: sand the six small ribs on its sides. They only take away the play.
 - **Posts in the base plate**: the gap is 0.1 mm per side. Sand them if needed.
 
 ## Hardware
@@ -224,7 +227,7 @@ If something is tight:
 
 1. **Lower motor.** Stand it in the 2.6 mm recess of `Base_plate`, with the connector towards the channel that leads to the cable hole. Put the cable down through that hole. `Lower_motor_mount` goes over the motor. Screw it to the base plate with four M3 × 12, heads in the pockets under the base. The slot sensor goes into the tower on the motor mount. Its legs and wires go down through the hole in the tower.
 2. **Carousel.** Put `Carousel_plate`, `Coupler_cap` and the clamp coupler on the lower motor shaft. Leave a gap of 1.5 mm between the motor collar and the carousel plate. `Sensor_flag` sits on the carousel plate and passes through the slot sensor when the carousel turns.
-3. **Discs.** Slide `Lower_disc` into the slot of `Main_holder` **on the bench**, before the holder goes onto the posts. `Upper_disc`, the six disc spacers and `Lower_disc` turn together. Set the height so that the lower disc floats in the middle of its slot, with about 0.5 mm above and below.
+3. **Discs.** Slide `Lower_disc` into the slot of `Main_holder` **on the bench**, before the holder goes onto the posts. `Upper_disc`, the six disc spacers and `Lower_disc` turn together. Put the clamp coupler on the motor shaft, set the upper disc on it and push `Upper_disc_hub` from above through the disc into the coupler, until it is flush with the disc. Keep it pressed down while you tighten the coupler. Set the height so that the lower disc floats in the middle of its slot, with about 0.5 mm above and below. To take the disc off, loosen the coupler and lift the disc. The hub comes with it, then push it out from below.
 4. **Upper motor.** It hangs under `Upper_motor_plate`, which sits on the four 19 mm motor spacers. Screw the plate to the motor with four M3 × 8.
 5. **Adapter.** Push adapter A or B into the holder bay from the outside until all four [clicks](#the-clicks-of-the-adapter) are in and it sits flat on the holder. Adapter A needs a firm push, so hold `Main_holder` from behind with your other hand. With adapter B, put `Adapter_B_cover_plate` in first: push it up about 4 mm and drop it down. How the sensor board goes into adapter B is described in the [battery version](../docs/battery-version.md#the-sensor-in-the-machine).
 6. **Cups.** Lift `Cup_door`, lift a cup by about 2 mm and pull it out.
