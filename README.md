@@ -125,7 +125,7 @@ The camera is the default. Below, everything that belongs to only one of the thr
 | Resistor, 220 Ω | 1 | for the LED in the slot sensor |
 | Screws and nuts | | see the [list](cad/README.md#hardware) |
 | PLA filament | 1.2 kg | |
-| PETG filament | 125 g | for the [two parts](cad/README.md#strong-parts-in-petg) that have to be strong |
+| PETG filament | 135 g | for the [three parts](cad/README.md#strong-parts-in-petg) that have to be strong |
 
 You also need a PC to flash the firmware. With the camera (a) it has to run Linux and stay connected, because the [camera program](#camera-program) runs on it.
 

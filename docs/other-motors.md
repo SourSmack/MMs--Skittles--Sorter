@@ -67,13 +67,13 @@ Then tell me what has to change in the firmware for this motor.
 
 ## Example: SG90 servo for the carousel
 
-The adapter in the animation is real, you find it in [`cad/6_Example_SG90_adapter`](../cad/6_Example_SG90_adapter). An AI made it from the same dimensions. **It is a design on the computer: nobody has printed or tested it yet.**
+The adapter in the animation is real, you find it in [`cad/5_Example_SG90_adapter`](../cad/5_Example_SG90_adapter). An AI made it from the same dimensions. **It is a design on the computer: nobody has printed or tested it yet.**
 
 An SG90 turns only 180°, so two gears (28 and 14 teeth) double it to 360°. All six cups are in reach.
 
 | Part | Pieces |
 |---|:-:|
-| [`SG90_body`](../cad/6_Example_SG90_adapter/SG90_body_x1.stl), [`SG90_lid`](../cad/6_Example_SG90_adapter/SG90_lid_x1.stl), [`SG90_gear_28`](../cad/6_Example_SG90_adapter/SG90_gear_28_x1.stl), [`SG90_gear_14`](../cad/6_Example_SG90_adapter/SG90_gear_14_x1.stl) | 1 each |
+| [`SG90_body`](../cad/5_Example_SG90_adapter/SG90_body_x1.stl), [`SG90_lid`](../cad/5_Example_SG90_adapter/SG90_lid_x1.stl), [`SG90_gear_28`](../cad/5_Example_SG90_adapter/SG90_gear_28_x1.stl), [`SG90_gear_14`](../cad/5_Example_SG90_adapter/SG90_gear_14_x1.stl) | 1 each |
 | M5 × 35 screw with a hexagon head, it is the shaft | 1 |
 | M3 × 12 countersunk screw, for the lid | 3 |
 | The screws that come with the servo | 3 |
