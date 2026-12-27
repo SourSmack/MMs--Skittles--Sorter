@@ -20,14 +20,14 @@ All parts of the sorter are here. The numbers in the picture match the tables be
 
 ## What to print
 
-Print folders 1, 4 and 5, and **one** of the two adapters:
+Print folders 1 and 4, and **one** of the two adapters:
 
 | Adapter | Folder | For |
 |:-:|---|---|
 | **A** | `2_Adapter_A_camera` | A webcam and an LED disc. This is the default of the firmware, `ColorSensor::camera`. |
 | **B** | `3_Adapter_B_color_sensor` | A TCS34725 colour sensor (21 × 21 mm board). Choose `ColorSensor::tcs34725` in the firmware. It was never tried with a real sensor, see the [battery version](../docs/battery-version.md). |
 
-The folder `6_Example_SG90_adapter` is only an example for [another motor](../docs/other-motors.md). With NEMA 17 motors you don't need it.
+The folder `5_Example_SG90_adapter` is only an example for [another motor](../docs/other-motors.md). With NEMA 17 motors you don't need it.
 
 For [your own sensor](../docs/own-sensor.md) there is no adapter. See if it fits into one of these two, or draw your own for the bay in `Main_holder`. The firmware setting is explained in [three ways to see the colour](../README.md#three-ways-to-see-the-colour).
 
@@ -43,7 +43,7 @@ Print in this order, so you find a bad fit early:
 <details>
 <summary><b>I already have an older version of this machine</b></summary>
 
-- The parts in `5_Old_parts_unchanged` did not change. You can reuse yours.
+- `Upper_motor_plate`, `Motor_spacer_19mm`, `Disc_spacer_28mm` and `Retaining_ring` did not change. You can reuse yours.
 - The old funnel can stay if it does not rub on `Main_holder`.
 - `Base_plate` must be the new one. It has a recess for the 36.6 mm motor.
 - `Main_holder` and `Adapter_A_body` are stronger now. The first ones cracked along the layers, so print these two again.
@@ -150,6 +150,10 @@ Times and weights are PrusaSlicer estimates for all copies of a part, printed in
 | – | <a href="1_Mechanism/Upper_disc_hub_x1.stl"><img src="images/Upper_disc_hub.webp" width="110" alt="Upper disc hub"></a> | [Upper disc hub](1_Mechanism/Upper_disc_hub_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Upper_disc_hub_x1_PETG.3mf)</sub> | 1 | PETG | about&nbsp;20&nbsp;min | about&nbsp;4&nbsp;g | 17&nbsp;×&nbsp;57&nbsp;×&nbsp;16 |
 | 14 | <a href="1_Mechanism/Ring_x1.stl"><img src="images/Ring.webp" width="110" alt="Ring"></a> | [Ring](1_Mechanism/Ring_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Ring_x1.3mf)</sub> | 1 | – | 1&nbsp;h&nbsp;13&nbsp;min | 19.6&nbsp;g | 149&nbsp;×&nbsp;148&nbsp;×&nbsp;7 |
 | 15 | <a href="1_Mechanism/Funnel_x1_SUPPORTS.stl"><img src="images/Funnel.webp" width="110" alt="Funnel"></a> | [Funnel](1_Mechanism/Funnel_x1_SUPPORTS.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Funnel_x1.3mf)</sub> | 1 | supports | 8&nbsp;h&nbsp;44&nbsp;min | 150.7&nbsp;g | 189&nbsp;×&nbsp;189&nbsp;×&nbsp;70 |
+| 27 | <a href="1_Mechanism/Upper_motor_plate_x1.stl"><img src="images/Upper_motor_plate.webp" width="110" alt="Upper motor plate"></a> | [Upper motor plate](1_Mechanism/Upper_motor_plate_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Upper_motor_plate_x1.3mf)</sub> | 1 | – | 25&nbsp;min | 5.1&nbsp;g | 56&nbsp;×&nbsp;42&nbsp;×&nbsp;4 |
+| 28 | <a href="1_Mechanism/Motor_spacer_19mm_x4_BRIM.stl"><img src="images/Motor_spacer_19mm.webp" width="110" alt="Motor spacer 19mm"></a> | [Motor spacer 19mm](1_Mechanism/Motor_spacer_19mm_x4_BRIM.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Motor_spacer_19mm_x4.3mf)</sub> | 4 | brim&nbsp;5&nbsp;mm | 34&nbsp;min | 1.8&nbsp;g | 6&nbsp;×&nbsp;6&nbsp;×&nbsp;19 |
+| 29 | <a href="1_Mechanism/Disc_spacer_28mm_x6_BRIM.stl"><img src="images/Disc_spacer_28mm.webp" width="110" alt="Disc spacer 28mm"></a> | [Disc spacer 28mm](1_Mechanism/Disc_spacer_28mm_x6_BRIM.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Disc_spacer_28mm_x6.3mf)</sub> | 6 | brim&nbsp;5&nbsp;mm | 1&nbsp;h&nbsp;18&nbsp;min | 4.6&nbsp;g | 6&nbsp;×&nbsp;6&nbsp;×&nbsp;28 |
+| 30 | <a href="1_Mechanism/Retaining_ring_x3.stl"><img src="images/Retaining_ring.webp" width="110" alt="Retaining ring"></a> | [Retaining ring](1_Mechanism/Retaining_ring_x3.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/1_Mechanism/Retaining_ring_x3.3mf)</sub> | 3 | – | 4&nbsp;min | 0.8&nbsp;g | 15&nbsp;×&nbsp;15&nbsp;×&nbsp;2 |
 
 ### Adapter A: camera
 
@@ -178,15 +182,6 @@ Print these only if you use the colour sensor instead of the camera. They are no
 | 24 | <a href="4_Enclosure/Cable_channel_cover_x1.stl"><img src="images/Cable_channel_cover.webp" width="110" alt="Cable channel cover"></a> | [Cable channel cover](4_Enclosure/Cable_channel_cover_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/4_Enclosure/Cable_channel_cover_x1.3mf)</sub> | 1 | – | 23&nbsp;min | 6.8&nbsp;g | 104&nbsp;×&nbsp;25&nbsp;×&nbsp;3 |
 | 25 | <a href="4_Enclosure/Upper_shell_x1.stl"><img src="images/Upper_shell.webp" width="110" alt="Upper shell"></a> | [Upper shell](4_Enclosure/Upper_shell_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/4_Enclosure/Upper_shell_x1.3mf)</sub> | 1 | – | 9&nbsp;h&nbsp;23&nbsp;min | 161.3&nbsp;g | 195&nbsp;×&nbsp;195&nbsp;×&nbsp;113 |
 | 26 | <a href="4_Enclosure/Cup_door_x1_BRIM.stl"><img src="images/Cup_door.webp" width="110" alt="Cup door"></a> | [Cup door](4_Enclosure/Cup_door_x1_BRIM.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/4_Enclosure/Cup_door_x1.3mf)</sub> | 1 | brim&nbsp;8&nbsp;mm | 54&nbsp;min | 16.7&nbsp;g | 80&nbsp;×&nbsp;47&nbsp;×&nbsp;70 |
-
-### Spacers, rings and the motor plate
-
-| No. | | Part | Copies | Extra settings | Time | Filament | Size (mm) |
-|:-:|:-:|---|:-:|---|--:|--:|---|
-| 27 | <a href="5_Old_parts_unchanged/Upper_motor_plate_x1.stl"><img src="images/Upper_motor_plate.webp" width="110" alt="Upper motor plate"></a> | [Upper motor plate](5_Old_parts_unchanged/Upper_motor_plate_x1.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/5_Old_parts_unchanged/Upper_motor_plate_x1.3mf)</sub> | 1 | – | 25&nbsp;min | 5.1&nbsp;g | 56&nbsp;×&nbsp;42&nbsp;×&nbsp;4 |
-| 28 | <a href="5_Old_parts_unchanged/Motor_spacer_19mm_x4_BRIM.stl"><img src="images/Motor_spacer_19mm.webp" width="110" alt="Motor spacer 19mm"></a> | [Motor spacer 19mm](5_Old_parts_unchanged/Motor_spacer_19mm_x4_BRIM.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/5_Old_parts_unchanged/Motor_spacer_19mm_x4.3mf)</sub> | 4 | brim&nbsp;5&nbsp;mm | 34&nbsp;min | 1.8&nbsp;g | 6&nbsp;×&nbsp;6&nbsp;×&nbsp;19 |
-| 29 | <a href="5_Old_parts_unchanged/Disc_spacer_28mm_x6_BRIM.stl"><img src="images/Disc_spacer_28mm.webp" width="110" alt="Disc spacer 28mm"></a> | [Disc spacer 28mm](5_Old_parts_unchanged/Disc_spacer_28mm_x6_BRIM.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/5_Old_parts_unchanged/Disc_spacer_28mm_x6.3mf)</sub> | 6 | brim&nbsp;5&nbsp;mm | 1&nbsp;h&nbsp;18&nbsp;min | 4.6&nbsp;g | 6&nbsp;×&nbsp;6&nbsp;×&nbsp;28 |
-| 30 | <a href="5_Old_parts_unchanged/Retaining_ring_x3.stl"><img src="images/Retaining_ring.webp" width="110" alt="Retaining ring"></a> | [Retaining ring](5_Old_parts_unchanged/Retaining_ring_x3.stl)<br><sub>[Bambu 3MF](Bambu_Lab_3MF/5_Old_parts_unchanged/Retaining_ring_x3.3mf)</sub> | 3 | – | 4&nbsp;min | 0.8&nbsp;g | 15&nbsp;×&nbsp;15&nbsp;×&nbsp;2 |
 
 ## Measure before you print
 
