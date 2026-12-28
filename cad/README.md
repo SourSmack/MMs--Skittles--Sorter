@@ -44,7 +44,7 @@ Print in this order, so you find a bad fit early:
 <summary><b>I already have an older version of this machine</b></summary>
 
 - `Upper_motor_plate`, `Motor_spacer_19mm`, `Disc_spacer_28mm` and `Retaining_ring` did not change. You can reuse yours.
-- The old funnel can stay if it does not rub on `Main_holder`.
+- `Funnel` must be the new one. It has an opening for `Main_holder`. An older one can press on the holder and bend it, and then the lower disc gets stuck in its slot.
 - `Base_plate` must be the new one. It has a recess for the 36.6 mm motor.
 - `Main_holder` and `Adapter_A_body` are stronger now. The first ones cracked along the layers, so print these two again.
 - The adapters click at the bottom **and at the top** now. That needs the new `Main_holder` **and** the new adapter. An old adapter also fits the new holder, but as loosely as before.
