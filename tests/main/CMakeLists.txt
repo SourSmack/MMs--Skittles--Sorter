@@ -49,4 +49,6 @@ target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--whole-archive" "$<TARGET_F
     "-Wl,--wrap=xTaskGenericNotify"
     "-Wl,--wrap=xTaskGenericNotifyWait"
     "-Wl,--wrap=vPortYield"
+    "-Wl,--wrap=eTaskGetState"
+    "-Wl,--wrap=vTaskDelete"
 )

@@ -15,6 +15,10 @@ public:
     MOCK_METHOD(BaseType_t, xTaskGenericNotifyWait, (UBaseType_t, uint32_t, uint32_t, uint32_t*, TickType_t));
 
     MOCK_METHOD(void , myTaskYield , () );
+
+    MOCK_METHOD(eTaskState, eTaskGetState, (TaskHandle_t));
+
+    MOCK_METHOD(void, vTaskDelete, (TaskHandle_t));
 };
 
 MockFreeRTOS* g_freeRTOS = nullptr;
@@ -27,6 +31,8 @@ BaseType_t __real_xTaskCreatePinnedToCore(TaskFunction_t pxTaskCode, const char 
 void __real_vTaskDelay(const TickType_t xTicksToDelay);
 BaseType_t __real_xTaskGenericNotifyWait(UBaseType_t uxIndexToWaitOn, uint32_t ulBitsToClearOnEntry, uint32_t ulBitsToClearOnExit, uint32_t *pulNotificationValue, TickType_t xTicksToWait);
 void __real_vPortYield(void);
+eTaskState __real_eTaskGetState(TaskHandle_t xTask);
+void __real_vTaskDelete(TaskHandle_t xTaskToDelete);
 
 BaseType_t __wrap_xTaskGenericNotify(TaskHandle_t xTaskToNotify, UBaseType_t uxIndexToNotify, uint32_t ulValue, eNotifyAction eAction, uint32_t *pulPreviousNotificationValue) {
     if(g_freeRTOS && xTaskGetCurrentTaskHandle() == g_testTaskHandle) {
@@ -64,6 +70,21 @@ void __wrap_vPortYield(void) {
     }
     __real_vPortYield();
 }
+
+eTaskState __wrap_eTaskGetState(TaskHandle_t xTask) {
+    if (g_freeRTOS && xTaskGetCurrentTaskHandle() == g_testTaskHandle) {
+        return g_freeRTOS->eTaskGetState(xTask);
+    }
+    return __real_eTaskGetState(xTask);
+}
+
+void __wrap_vTaskDelete(TaskHandle_t xTaskToDelete) {
+    if (g_freeRTOS && xTaskGetCurrentTaskHandle() == g_testTaskHandle) {
+        g_freeRTOS->vTaskDelete(xTaskToDelete);
+        return;
+    }
+    __real_vTaskDelete(xTaskToDelete);
+}
 }
 
 /* alias - a comma in the type would break the gtest macros */
@@ -91,7 +112,14 @@ protected:
     }
 
     void TearDown() override {
+        /* Notifications sent with notifySelf() must not reach the next test. */
+        ulTaskNotifyValueClear( nullptr , UINT32_MAX ) ;
+        xTaskNotifyStateClear( nullptr ) ;
         g_freeRTOS = nullptr;
+    }
+    /* Sends real events to the task that runs the tests, it plays the execution. */
+    static void notifySelf( uint32_t bits ) {
+        __real_xTaskGenericNotify( g_testTaskHandle , tskDEFAULT_INDEX_TO_NOTIFY , bits , eSetBits , nullptr ) ;
     }
     void setTaskRunning(bool state) {
         dummyTask.taskRunning = state;
@@ -196,8 +224,15 @@ TEST_F( FREERTOS_join_test , happyPath){
     /* ...and waits for the bit `missionFinished` in the parent's mailbox (the task has already finished). */
     xEventGroupSetBits( fromExecutionHandle() , finishedBit() ) ;
 
+    /* The finished task suspends itself, join() deletes it only then. */
+    testing::InSequence seq ;
+    EXPECT_CALL( rtosMock , eTaskGetState( (TaskHandle_t)1 ) ).Times( testing::AtLeast( 1 ) ).WillRepeatedly( Return( eSuspended ) ) ;
+    EXPECT_CALL( rtosMock , vTaskDelete( (TaskHandle_t)1 ) ).Times( 1 ) ;
+
     EXPECT_TRUE( dummyTask.join( 0 ) );
     EXPECT_FALSE( isJoinable() ) ;
+    /* The task is gone, so nothing may be sent to it any more. */
+    EXPECT_FALSE( dummyTask.notifyExecution( toExecution( 0x01 ) ) ) ;
 
     resetTask() ;
 }
@@ -328,35 +363,24 @@ bool Mission<TaskHandle_t>::start() {
     return true; 
 } 
 */
+/* The result is checked, not which kernel function reads it: the events are really sent to this task. */
 TEST_F( FREERTOS_stopRequested_test , noNotificationAvaiable ){
-    
-    EXPECT_CALL(rtosMock, xTaskGenericNotifyWait(_, _, _, _, _))
-        .WillOnce(Return(pdFAIL));
-
     EXPECT_FALSE( execution().stopRequested() );
 }
 
 TEST_F( FREERTOS_stopRequested_test , incorrectSignal ){
-    
-    uint32_t incorrectSignal = 0x00; 
-
-    EXPECT_CALL(rtosMock, xTaskGenericNotifyWait(_, _, _, _, _))
-        .WillOnce(DoAll(
-            SetArgPointee<3>(incorrectSignal), 
-            Return(pdPASS)               
-        ));
+    notifySelf( pauseBits() | 0x01 ) ;
 
     EXPECT_FALSE( execution().stopRequested() );
+    /* the other events are still there */
+    EXPECT_TRUE( execution().waitForMissionEvents( toExecution( pauseBits() ) , 0 ) );
 }
 TEST_F( FREERTOS_stopRequested_test , happyPath ){
-    
-    EXPECT_CALL(rtosMock, xTaskGenericNotifyWait(_, _, _, _, _))
-        .WillOnce(DoAll(
-            SetArgPointee<3>( stopBits() ),
-            Return(pdPASS)                           
-        ));
+    notifySelf( stopBits() ) ;
 
     EXPECT_TRUE( execution().stopRequested() );
+    /* reported only once */
+    EXPECT_FALSE( execution().stopRequested() );
 }
 /*
 bool Mission<TaskHandle_t>::stopRequested(   ){
