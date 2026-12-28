@@ -69,8 +69,11 @@ void ScurvePlanner<InMove, Mission_t>::scurveTask(typename Mission_t::Execution 
 
     while (!execution.stopRequested()) {
         if (execution.waitForMissionEvents(FromMissionEvent::pauseMission, 0)) {
-            while (execution.waitForMissionEvents(FromMissionEvent::resumeMission, 0)) {
-                execution.yield();
+            /* Sleeps until resume(). stop() wakes the wait too, a paused task must be able to end. */
+            bool resumed = false;
+            while (!resumed) {
+                if (execution.stopRequested()) return;
+                resumed = execution.waitForMissionEvents(FromMissionEvent::resumeMission, Mission_t::MAX_DELAY);
             }
         }
 

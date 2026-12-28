@@ -185,6 +185,36 @@ TEST_F(TaskLoopTest, emptyQueueWaitsUntilStop) {
     runTask();
 }
 
+/* A paused task sleeps until resume(), an event other than resume doesn't wake it for good. */
+TEST_F(TaskLoopTest, pausedTaskWaitsForResume) {
+    auto& execution = this->execution();
+    testing::InSequence seq;
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(execution, waitForMissionEvents(fromMissionEvent::pauseMission, 0)).WillOnce(Return(true));
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(execution, waitForMissionEvents(fromMissionEvent::resumeMission, TaskMOCK::MAX_DELAY)).WillOnce(Return(false));
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(execution, waitForMissionEvents(fromMissionEvent::resumeMission, TaskMOCK::MAX_DELAY)).WillOnce(Return(true));
+    EXPECT_CALL(execution, waitMS(_));                                  /* works again: the empty queue */
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(true));
+
+    runTask();
+}
+
+/* stop() ends a paused task without resume(). */
+TEST_F(TaskLoopTest, pausedTaskCanBeStopped) {
+    auto& execution = this->execution();
+    testing::InSequence seq;
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(execution, waitForMissionEvents(fromMissionEvent::pauseMission, 0)).WillOnce(Return(true));
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(false));
+    EXPECT_CALL(execution, waitForMissionEvents(fromMissionEvent::resumeMission, _)).WillOnce(Return(false));
+    EXPECT_CALL(execution, stopRequested()).WillOnce(Return(true));
+    EXPECT_CALL(execution, waitMS(_)).Times(0);
+
+    runTask();
+}
+
 /* A queued move: the task calculates the motions, recieve() returns them in order and an empty one at the end. */
 TEST_F(TaskLoopTest, queuedMoveComesOutOfRecieve) {
     auto& execution = this->execution();
